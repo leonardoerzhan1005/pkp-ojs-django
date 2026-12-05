@@ -1,0 +1,60 @@
+{% load static backend_ui %}<!DOCTYPE html>
+{# Port of lib/pkp/templates/layouts/backend.tpl: dark header, side menu, main area. Styles: OJS 3.5.0-5 styles/build.css #}
+<html lang="{{ currentLocale|default:'en' }}">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>{% block page_title %}{% translate "navigation.dashboard" %}{% endblock %} | {{ currentJournal|loc:"name" }}</title>
+	<link rel="stylesheet" href="{% static 'ojs/css/font.css' %}">
+	<link rel="stylesheet" href="{% static 'ojs/lib/pkp/styles/fontawesome/fontawesome.css' %}">
+	<link rel="stylesheet" href="{% static 'ojs/backend/pkp-lib.css' %}">
+	<link rel="stylesheet" href="{% static 'ojs/backend/build.css' %}">
+	<link rel="stylesheet" href="{% static 'ojs/backend/shell.css' %}?v=8">
+	<link rel="stylesheet" href="{% static 'ojs/css/backend.css' %}">
+	{% block extra_head %}{% endblock %}
+</head>
+<body class="pkp_page_{{ requestedPage|default:'index' }} pkp_op_{{ requestedOp|default:'index' }}">
+{% include "backend/_icons.html" %}
+<div id="app" class="app">
+	<header class="app__header" role="banner">
+		<a class="app__contextTitle" href="{% jurl 'index' %}">{{ currentJournal|loc:"name" }}</a>
+		<div class="be-topnav">
+			<div class="be-topnav__locale">
+				{% for code, name in supportedLocales.items %}{% if code != currentLocale %}<a href="?setLocale={{ code }}" class="be-topnav__btn be-topnav__lang" title="{{ name }}">{{ code|upper }}</a>{% endif %}{% endfor %}
+			</div>
+			<a class="be-topnav__btn" href="{% jurl 'dashboard_index' %}#notifications" title="{% translate 'notification.notifications' %}">
+				{% icon "Notifications" "h-7 w-7" %}{% if unreadNotificationCount %}<span class="be-topnav__count">{{ unreadNotificationCount }}</span>{% endif %}
+			</a>
+			<details class="be-topnav__user">
+				<summary class="be-topnav__btn" title="{{ user.full_name }}"><span class="be-avatar">{{ user.full_name|default:user.username|slice:":1"|upper }}</span></summary>
+				<div class="be-dropdown">
+					<div class="be-dropdown__head">{{ user.full_name|default:user.username }}<br><span class="text-secondary">{{ user.username }}</span></div>
+					<a href="{% jurl 'user_profile' %}">{% translate "user.profile" %}</a>
+					<a href="{% jurl 'index' %}">{% translate "navigation.viewFrontend" %}</a>
+					<a href="{% jurl 'login_signOut' %}">{% translate "user.logOut" %}</a>
+				</div>
+			</details>
+		</div>
+	</header>
+	<div class="app__body">
+		{% block sidemenu %}{% if userRoles or user.is_superuser %}{% backend_menu %}{% endif %}{% endblock %}
+		<main id="app-main" class="app__main">
+			{% if messages %}<div class="be-messages">{% for m in messages %}<div class="be-message be-message--{{ m.tags }}">{{ m }}</div>{% endfor %}</div>{% endif %}
+			{% block main %}
+			<div class="app__page be-page">
+				<nav class="app__breadcrumbs" role="navigation" aria-label="{% translate 'navigation.breadcrumbLabel' %}">
+					<ol>
+						<li><a href="{% jurl 'dashboard_index' %}">{% translate "navigation.dashboard" %}</a><span class="app__breadcrumbsSeparator" aria-hidden="true">{% translate "navigation.breadcrumbSeparator" %}</span></li>
+						{% block crumbs %}{% endblock %}
+					</ol>
+				</nav>
+				{% block backend %}{% endblock %}
+			</div>
+			{% endblock %}
+		</main>
+	</div>
+</div>
+<script src="{% static 'ojs/js/jquery.min.js' %}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

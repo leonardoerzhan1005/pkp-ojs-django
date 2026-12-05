@@ -1,0 +1,38 @@
+{% extends "frontend/layout.html" %}
+{% block page_title %}{% translate "about.contact" %}{% endblock %}
+{% block content %}
+<div class="page page_contact">
+	{% include "frontend/components/breadcrumbs.html" with currentTitleKey="about.contact" %}
+	<h1>
+		{% translate "about.contact" %}
+	</h1>
+	<div class="contact_section">
+		{% if currentJournal.mailing_address %}
+			<div class="address">
+				{{ currentJournal.mailing_address|linebreaksbr }}
+			</div>
+		{% endif %}
+		{% if currentJournal.contact_name or currentJournal.contact_email %}
+			<div class="contact primary">
+				<h2>{% translate "about.contact.principalContact" %}</h2>
+				{% if currentJournal.contact_name %}<div class="name">{{ currentJournal.contact_name }}</div>{% endif %}
+				{% with aff=currentJournal.contact_affiliation|loc %}{% if aff %}<div class="affiliation">{{ aff|strip_unsafe_html }}</div>{% endif %}{% endwith %}
+				{% if currentJournal.contact_phone %}
+				<div class="phone">
+					<span class="label">{% translate "about.contact.phone" %}</span>
+					<span class="value">{{ currentJournal.contact_phone }}</span>
+				</div>
+				{% endif %}
+				{% if currentJournal.contact_email %}<div class="email"><a href="mailto:{{ currentJournal.contact_email }}">{{ currentJournal.contact_email }}</a></div>{% endif %}
+			</div>
+		{% endif %}
+		{% if currentJournal.support_name or currentJournal.support_email %}
+			<div class="contact support">
+				<h2>{% translate "about.contact.supportContact" %}</h2>
+				{% if currentJournal.support_name %}<div class="name">{{ currentJournal.support_name }}</div>{% endif %}
+				{% if currentJournal.support_email %}<div class="email"><a href="mailto:{{ currentJournal.support_email }}">{{ currentJournal.support_email }}</a></div>{% endif %}
+			</div>
+		{% endif %}
+	</div>
+</div><!-- .page -->
+{% endblock %}

@@ -1,0 +1,143 @@
+{% extends "frontend/layout.html" %}
+{# Port of lib/pkp/templates/frontend/pages/userRegister.tpl + registrationForm.tpl #}
+{% block page_title %}{% translate "user.register" %}{% endblock %}
+{% block content %}
+<div class="page page_register">
+	{% include "frontend/components/breadcrumbs.html" with currentTitleKey="user.register" %}
+	<h1>
+		{% translate "user.register" %}
+	</h1>
+
+	<p>
+		{% translate "common.requiredField" %}
+	</p>
+
+	<form class="cmp_form register" id="register" method="post" action="" role="form">
+		{% csrf_token %}
+		{% if source %}<input type="hidden" name="source" value="{{ source }}" />{% endif %}
+
+		{% if errors %}
+			<div class="pkp_form_error">
+				<p><span>{% translate "form.errorsOccurred" %}</span></p>
+				<ul class="pkp_form_error_list">
+					{% for e in errors %}<li>{{ e }}</li>{% endfor %}
+				</ul>
+			</div>
+		{% endif %}
+
+		<fieldset class="identity">
+			<legend>{% translate "user.profile" %}</legend>
+			<div class="fields">
+				<div class="given_name">
+					<label>
+						<span class="label">{% translate "user.givenName" %} <span class="required" aria-hidden="true">*</span><span class="pkp_screen_reader">{% translate "common.required" %}</span></span>
+						<input type="text" name="givenName" autocomplete="given-name" id="givenName" value="{{ form.givenName }}" maxlength="255" required aria-required="true">
+					</label>
+				</div>
+				<div class="family_name">
+					<label>
+						<span class="label">{% translate "user.familyName" %}</span>
+						<input type="text" name="familyName" autocomplete="family-name" id="familyName" value="{{ form.familyName }}" maxlength="255">
+					</label>
+				</div>
+				<div class="affiliation">
+					<label>
+						<span class="label">{% translate "user.affiliation" %} <span class="required" aria-hidden="true">*</span><span class="pkp_screen_reader">{% translate "common.required" %}</span></span>
+						<input type="text" name="affiliation" autocomplete="organization" id="affiliation" value="{{ form.affiliation }}" required aria-required="true">
+					</label>
+				</div>
+				<div class="country">
+					<label>
+						<span class="label">{% translate "common.country" %} <span class="required" aria-hidden="true">*</span><span class="pkp_screen_reader">{% translate "common.required" %}</span></span>
+						<select name="country" id="country" autocomplete="country-name" required aria-required="true">
+							<option></option>
+							{% for code, name in countries %}<option value="{{ code }}"{% if code == form.country %} selected{% endif %}>{{ name }}</option>{% endfor %}
+						</select>
+					</label>
+				</div>
+			</div>
+		</fieldset>
+
+		<fieldset class="login">
+			<legend>{% translate "user.login" %}</legend>
+			<div class="fields">
+				<div class="email">
+					<label>
+						<span class="label">{% translate "user.email" %} <span class="required" aria-hidden="true">*</span><span class="pkp_screen_reader">{% translate "common.required" %}</span></span>
+						<input type="email" name="email" id="email" value="{{ form.email }}" maxlength="90" required aria-required="true" autocomplete="email">
+					</label>
+				</div>
+				<div class="username">
+					<label>
+						<span class="label">{% translate "user.username" %} <span class="required" aria-hidden="true">*</span><span class="pkp_screen_reader">{% translate "common.required" %}</span></span>
+						<input type="text" name="username" id="username" value="{{ form.username }}" maxlength="32" required aria-required="true" autocomplete="username">
+					</label>
+				</div>
+				<div class="password">
+					<label>
+						<span class="label">{% translate "user.password" %} <span class="required" aria-hidden="true">*</span><span class="pkp_screen_reader">{% translate "common.required" %}</span></span>
+						<input type="password" name="password" id="password" password="true" maxlength="32" required aria-required="true" autocomplete="new-password">
+					</label>
+				</div>
+				<div class="password">
+					<label>
+						<span class="label">{% translate "user.repeatPassword" %} <span class="required" aria-hidden="true">*</span><span class="pkp_screen_reader">{% translate "common.required" %}</span></span>
+						<input type="password" name="password2" id="password2" password="true" maxlength="32" required aria-required="true" autocomplete="new-password">
+					</label>
+				</div>
+			</div>
+		</fieldset>
+
+		{% if currentJournal %}
+			<fieldset class="consent">
+				{% if currentJournal.privacy_statement|loc %}
+					<legend class="pkp_screen_reader">{% translate "user.register.form.privacyConsentLabel" %}</legend>
+					<div class="fields">
+						<div class="optin optin-privacy">
+							<label>
+								<input type="checkbox" name="privacyConsent" value="1"{% if form.privacyConsent %} checked="checked"{% endif %}>
+								{% jurl 'about_privacy' as privacyUrl %}
+								{% translate "user.register.form.privacyConsent" privacyUrl=privacyUrl %}
+							</label>
+						</div>
+					</div>
+				{% endif %}
+				<div class="fields">
+					<div class="optin optin-email">
+						<label>
+							<input type="checkbox" name="emailConsent" value="1"{% if form.emailConsent %} checked="checked"{% endif %}>
+							{% translate "user.register.form.emailConsent" %}
+						</label>
+					</div>
+				</div>
+			</fieldset>
+
+			{% if reviewerGroup %}
+				<fieldset class="reviewer">
+					<div class="fields">
+						<div id="reviewerOptinGroup" class="optin">
+							<label>
+								<input type="checkbox" name="reviewerGroup" value="1"{% if form.reviewerGroup %} checked="checked"{% endif %}>
+								{% translate "user.reviewerPrompt.optin" userGroup=reviewerGroup.display_name %}
+							</label>
+						</div>
+						<div id="reviewerInterests" class="reviewer_interests">
+							<label>
+								<span class="label">{% translate "user.interests" %}</span>
+								<input type="text" name="interests" id="interests" value="{{ form.interests }}">
+							</label>
+						</div>
+					</div>
+				</fieldset>
+			{% endif %}
+		{% endif %}
+
+		<div class="buttons">
+			<button class="submit" type="submit">
+				{% translate "user.register" %}
+			</button>
+			<a href="{% if currentJournal %}{% jurl 'login_index' %}{% else %}{% url 'login_index' %}{% endif %}" class="login">{% translate "user.login" %}</a>
+		</div>
+	</form>
+</div><!-- .page -->
+{% endblock %}

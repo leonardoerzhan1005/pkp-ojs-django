@@ -1,0 +1,52 @@
+{% extends "frontend/layout.html" %}
+{% block page_title %}{% translate "user.profile" %}{% endblock %}
+{% block content %}
+<div class="page page_register">
+	{% include "frontend/components/breadcrumbs.html" with currentTitleKey="user.profile" %}
+	<h1>{% translate "user.profile" %}</h1>
+	<form class="cmp_form register" method="post" action="" role="form">
+		{% csrf_token %}
+		<fieldset class="identity">
+			<legend>{% translate "user.profile" %}</legend>
+			<div class="fields">
+				<div class="given_name"><label><span class="label">{% translate "user.givenName" %} <span class="required">*</span></span>
+					<input type="text" name="givenName" value="{{ user.given_name|loc }}" required></label></div>
+				<div class="family_name"><label><span class="label">{% translate "user.familyName" %}</span>
+					<input type="text" name="familyName" value="{{ user.family_name|loc }}"></label></div>
+				<div class="affiliation"><label><span class="label">{% translate "user.affiliation" %}</span>
+					<input type="text" name="affiliation" value="{{ user.affiliation|loc }}"></label></div>
+				<div class="country"><label><span class="label">{% translate "common.country" %}</span>
+					<select name="country"><option></option>{% for code, name in countries %}<option value="{{ code }}"{% if code == user.country %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label></div>
+				<div class="email"><label><span class="label">{% translate "user.email" %} <span class="required">*</span></span>
+					<input type="email" name="email" value="{{ user.email }}" required></label></div>
+				<div class="orcid"><label><span class="label">ORCID iD</span>
+					<input type="url" name="orcid" value="{{ user.orcid }}" placeholder="https://orcid.org/0000-0000-0000-0000"></label></div>
+				<div class="url"><label><span class="label">{% translate "user.url" %}</span>
+					<input type="url" name="url" value="{{ user.url }}"></label></div>
+				<div class="biography"><label><span class="label">{% translate "user.biography" %}</span>
+					<textarea name="biography" rows="4">{{ user.biography|loc }}</textarea></label></div>
+				<div class="interests"><label><span class="label">{% translate "user.interests" %}</span>
+					<input type="text" name="interests" value="{{ user.interests }}"></label></div>
+			</div>
+		</fieldset>
+		<fieldset class="login">
+			<legend>{% translate "user.changePassword" %}</legend>
+			<div class="fields">
+				<div class="password"><label><span class="label">{% translate "user.profile.oldPassword" %}</span>
+					<input type="password" name="oldPassword" autocomplete="current-password"></label></div>
+				<div class="password"><label><span class="label">{% translate "user.profile.newPassword" %}</span>
+					<input type="password" name="password" autocomplete="new-password"></label></div>
+				<div class="password"><label><span class="label">{% translate "user.repeatPassword" %}</span>
+					<input type="password" name="password2" autocomplete="new-password"></label></div>
+			</div>
+		</fieldset>
+		{% if roles %}
+		<fieldset class="roles">
+			<legend>{% translate "user.roles" %}</legend>
+			<ul>{% for m in roles %}<li>{{ m.user_group.journal }} — {{ m.user_group.display_name }}</li>{% endfor %}</ul>
+		</fieldset>
+		{% endif %}
+		<div class="buttons"><button class="submit" type="submit">{% translate "common.save" %}</button></div>
+	</form>
+</div>
+{% endblock %}

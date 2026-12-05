@@ -1,0 +1,24 @@
+{% load backend_ui %}{# Port of SideNav.vue + SideMenu.vue (PrimeVue PanelMenu) #}
+<nav id="app-nav" class="be-sidenav" aria-label="{% translate 'common.navigation.site' %}">
+	<ul class="be-menu">
+	{% for item in items %}
+		<li class="be-menu__root">
+		{% if item.children %}
+			<details{% if item.open %} open{% endif %}>
+				<summary class="be-menu__item be-menu__item--root">{% icon item.icon %}<span>{{ item.label }}</span>
+					<span class="be-menu__caret">{% icon "Dropdown" "h-4 w-4 be-caret-down" %}{% icon "Dropup" "h-4 w-4 be-caret-up" %}</span></summary>
+				<ul>
+				{% for c in item.children %}
+					<li><a href="{{ c.url }}" class="be-menu__item be-menu__item--child{% if c.active %} is-active{% endif %}"{% if c.active %} aria-current="page"{% endif %}>
+						{% if c.badge is not None %}<span class="be-badge{% if c.badge_attention and c.badge %} be-badge--attention{% endif %}">{{ c.badge }}</span>{% endif %}
+						<span>{{ c.label }}</span></a></li>
+				{% endfor %}
+				</ul>
+			</details>
+		{% else %}
+			<a href="{{ item.url }}" class="be-menu__item be-menu__item--root{% if item.active %} is-active{% endif %}"{% if item.active %} aria-current="page"{% endif %}>{% icon item.icon %}<span>{{ item.label }}</span></a>
+		{% endif %}
+		</li>
+	{% endfor %}
+	</ul>
+</nav>

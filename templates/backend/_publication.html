@@ -1,0 +1,103 @@
+{# Publication tab: metadata editing, contributors, galleys, issue assignment and publish actions #}
+<div class="be-wf-pubcontrols">
+	<div>
+		<strong>{% translate "publication.version" version=publication.version %}</strong> ·
+		{% if publication.status == 3 %}<span class="be_badge published">{% translate "publication.status.published" %}</span>{% elif publication.status == 5 %}<span class="be_badge scheduled">{% translate "publication.status.scheduled" %}</span>{% else %}<span class="be_badge">{% translate "publication.status.unscheduled" %}</span>{% endif %}
+		{% if publications|length > 1 %}<span class="be_muted"> · {% translate "submission.versions" %}: {% for p in publications %}v{{ p.version }}{% if p.status == 3 %}✓{% endif %} {% endfor %}</span>{% endif %}
+	</div>
+	{% if canDecide %}
+	<form method="post" action="{% jurl 'workflow_publish' submission.id %}" class="be_actions">{% csrf_token %}
+		{% if publication.status == 1 %}
+			{% if publishErrors %}<span class="be_muted">{{ publishErrors|join:"; " }}</span>{% endif %}
+			<button type="submit" name="action" value="publish" class="primary"{% if publishErrors %} disabled{% endif %}>{% if publication.issue.published %}{% translate "publication.publish" %}{% else %}{% translate "editor.submission.schedulePublication" %}{% endif %}</button>
+		{% else %}
+			<button type="submit" name="action" value="unpublish" class="danger">{% if publication.status == 5 %}{% translate "publication.unschedule" %}{% else %}{% translate "publication.unpublish" %}{% endif %}</button>
+			{% if publication.status == 3 %}<button type="submit" name="action" value="version">{% translate "publication.createVersion" %}</button>{% endif %}
+		{% endif %}
+	</form>
+	{% endif %}
+</div>
+{% if not canEditPublication %}<div class="cmp_notification notice">{% translate "publication.editDisabled" %}</div>{% endif %}
+{% if pubSection == "titleAbstract" %}
+<form method="post" action="{% jurl 'workflow_publication' submission.id %}" class="be_form be_panel" id="titleAbstract">{% csrf_token %}<input type="hidden" name="part" value="titleAbstract">
+	<div class="be_body">
+	<div class="row2"><div><label>{% translate "common.prefix" %}</label><input type="text" name="prefix" value="{{ publication.prefix|loc:locale }}"></div><div></div></div>
+	<label>{% translate "common.title" %}</label><input type="text" name="title" value="{{ publication.title|loc:locale }}">
+	<label>{% translate "common.subtitle" %}</label><input type="text" name="subtitle" value="{{ publication.subtitle|loc:locale }}">
+	<label>{% translate "common.abstract" %}</label><textarea name="abstract" rows="8">{{ publication.abstract|loc:locale }}</textarea>
+	{% if canEditPublication %}<button type="submit" class="primary">{% translate "common.save" %}</button>{% endif %}
+</div></form>
+{% endif %}
+{% if pubSection == "contributors" %}
+<div class="be_panel" id="contributors"><div class="be_body">
+	{% include "backend/_contributors.html" with returnTo="publication" canEdit=canEditPublication %}
+</div></div>
+{% endif %}
+{% if pubSection == "metadata" %}
+<form method="post" action="{% jurl 'workflow_publication' submission.id %}" class="be_form be_panel" id="metadata">{% csrf_token %}<input type="hidden" name="part" value="metadata">
+	<div class="be_body">
+	<label>{% translate "common.keywords" %}</label><input type="text" name="keywords" value="{{ keywordsString }}">
+	<label>{% translate "common.subjects" %}</label><input type="text" name="subjects" value="{{ publication.subjects|loc:locale }}">
+	<label>{% translate "search.discipline" %}</label><input type="text" name="disciplines" value="{{ publication.disciplines|loc:locale }}">
+	<label>{% translate "submission.dataAvailability" %}</label><textarea name="dataAvailability" rows="3">{{ publication.data_availability|loc:locale }}</textarea>
+	{% if canEditPublication %}<button type="submit" class="primary">{% translate "common.save" %}</button>{% endif %}
+</div></form>
+{% endif %}
+{% if pubSection == "citations" %}
+<form method="post" action="{% jurl 'workflow_publication' submission.id %}" class="be_form be_panel" id="citations">{% csrf_token %}<input type="hidden" name="part" value="citations">
+	<div class="be_body">
+	<textarea name="citationsRaw" rows="6">{{ publication.citations_raw }}</textarea>
+	{% if canEditPublication %}<button type="submit" class="primary">{% translate "common.save" %}</button>{% endif %}
+</div></form>
+{% endif %}
+{% if pubSection == "galleys" %}
+<div class="be_panel" id="galleys"><div class="be_body">
+	<table class="be_table"><thead><tr><th>{% translate "submission.layout.galleyLabel" %}</th><th>{% translate "common.file" %}</th><th>{% translate "common.language" %}</th><th></th></tr></thead><tbody>
+	{% for g in galleys %}<tr><td>{{ g.label }}</td><td>{% if g.submission_file %}<a href="{% jurl 'file_download' g.submission_file.id %}">{{ g.submission_file }}</a>{% else %}<a href="{{ g.url_remote }}">{{ g.url_remote }}</a>{% endif %}</td><td>{{ g.locale }}</td>
+		<td class="be_actions">{% if canEditPublication %}<form method="post" action="{% jurl 'workflow_galley' submission.id %}">{% csrf_token %}<input type="hidden" name="galleyId" value="{{ g.id }}"><button type="submit" name="action" value="delete" class="danger">✕</button></form>{% endif %}</td></tr>
+	{% empty %}<tr><td colspan="4">{% translate "common.noItemsFound" %}</td></tr>{% endfor %}
+	</tbody></table>
+	{% if canEditPublication %}
+	<form method="post" enctype="multipart/form-data" action="{% jurl 'workflow_galley' submission.id %}" class="be_form">{% csrf_token %}<input type="hidden" name="action" value="add">
+		<div class="row2">
+			<div><label>{% translate "submission.layout.galleyLabel" %}</label><input type="text" name="label" value="PDF" required></div>
+			<div><label>{% translate "common.language" %}</label><select name="locale">{% for k, v in supportedLocales.items %}<option value="{{ k }}"{% if k == locale %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+			<div><label>{% translate "common.upload" %}</label><input type="file" name="file"></div>
+			<div><label>… {% translate "common.or" %} {% translate "submission.files" %}</label><select name="fileId"><option value=""></option>{% for f in galleyFiles %}<option value="{{ f.id }}">{{ f }} ({{ f.get_file_stage_display }})</option>{% endfor %}</select></div>
+			<div><label>{% translate "submission.layout.galley.remotelyHostedContent" %} (URL)</label><input type="url" name="urlRemote"></div>
+			<div><label>{% translate "publication.urlPath" %}</label><input type="text" name="urlPath"></div>
+		</div>
+		<button type="submit" class="primary">{% translate "submission.layout.newGalley" %}</button>
+	</form>
+	{% endif %}
+</div></div>
+{% endif %}
+{% if pubSection == "issue" %}
+<form method="post" enctype="multipart/form-data" action="{% jurl 'workflow_publication' submission.id %}" class="be_form be_panel" id="issue">{% csrf_token %}<input type="hidden" name="part" value="issue">
+	<div class="be_body">
+	<label>{% translate "issue.issue" %}</label>
+	<select name="issueId"><option value="">—</option>
+		{% for i in issues %}<option value="{{ i.id }}"{% if i.id == publication.issue_id %} selected{% endif %}>{{ i.identification }}{% if not i.published %} ({% translate "editor.issues.futureIssues" %}){% endif %}</option>{% endfor %}
+	</select>
+	<label>{% translate "section.section" %}</label>
+	<select name="sectionId">{% for s in sections %}<option value="{{ s.id }}"{% if s.id == publication.section_id %} selected{% endif %}>{{ s.title|loc }}</option>{% endfor %}</select>
+	{% if categories %}<label>{% translate "category.category" %}</label><div class="inline">{% for c in categories %}<label><input type="checkbox" name="categoryIds" value="{{ c.id }}"{% if c.id in selectedCategories %} checked{% endif %}> {{ c.title|loc }}</label>{% endfor %}</div>{% endif %}
+	<label>{% translate "editor.issues.pages" %}</label><input type="text" name="pages" value="{{ publication.pages }}">
+	<label>{% translate "publication.urlPath" %}</label><input type="text" name="urlPath" value="{{ publication.url_path }}">
+	<label>{% translate "publication.datePublished" %}</label><input type="date" name="datePublished" value="{{ publication.date_published|date:'Y-m-d' }}">
+	<label>{% translate "editor.issues.order" %}</label><input type="number" name="seq" value="{{ publication.seq }}">
+	{% if currentJournal.enable_dois %}<label>DOI</label><input type="text" name="doi" value="{{ publication.doi }}" placeholder="{{ currentJournal.doi_prefix }}/...">{% endif %}
+	<label>{% translate "editor.article.coverImage" %}</label><input type="file" name="coverImage" accept="image/*">
+	{% if publication.cover_image %}<img src="{{ publication.cover_image_url }}" style="max-width:100%;margin-top:.5em">{% endif %}
+	{% if canEditPublication %}<p><button type="submit" class="primary">{% translate "common.save" %}</button></p>{% endif %}
+</div></form>
+{% endif %}
+{% if pubSection == "license" %}
+<form method="post" action="{% jurl 'workflow_publication' submission.id %}" class="be_form be_panel" id="license">{% csrf_token %}<input type="hidden" name="part" value="license">
+	<div class="be_body">
+	<label>{% translate "submission.copyrightHolder" %}</label><input type="text" name="copyrightHolder" value="{{ publication.copyright_holder|loc:locale }}">
+	<label>{% translate "submission.copyrightYear" %}</label><input type="text" name="copyrightYear" value="{{ publication.copyright_year|default_if_none:'' }}">
+	<label>{% translate "submission.licenseURL" %}</label><input type="url" name="licenseUrl" value="{{ publication.license_url }}" placeholder="https://creativecommons.org/licenses/by/4.0/">
+	{% if canEditPublication %}<p><button type="submit" class="primary">{% translate "common.save" %}</button></p>{% endif %}
+</div></form>
+{% endif %}

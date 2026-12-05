@@ -1,0 +1,17 @@
+{% extends "frontend/layout.html" %}
+{% block page_title %}{{ category.title|loc }}{% endblock %}
+{% block content %}
+<div class="page page_catalog_category">
+	{% include "frontend/components/breadcrumbs.html" with currentTitle=category.title|loc %}
+	<h1>{{ category.title|loc }}</h1>
+	<div class="about_section">{{ category.description|loc|strip_unsafe_html }}</div>
+	<h2 class="title">{% translate "catalog.category.heading" %}</h2>
+	<ul class="cmp_article_list articles">
+		{% for article in articles %}
+			<li>{% include "frontend/objects/article_summary.html" with heading="h3" showDatePublished=True %}</li>
+		{% empty %}
+			<li>{% translate "catalog.category.noItems" %}</li>
+		{% endfor %}
+	</ul>
+</div>
+{% endblock %}

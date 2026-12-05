@@ -1,0 +1,24 @@
+{% extends "frontend/layout.html" %}
+{# Port of templates/frontend/pages/issueArchive.tpl #}
+{% block page_title %}{{ pageTitle }}{% endblock %}
+{% block content %}
+<div class="page page_issue_archive">
+	{% include "frontend/components/breadcrumbs.html" with currentTitle=pageTitle %}
+	<h1>
+		{{ pageTitle }}
+	</h1>
+
+	{% if not issues %}
+		<p>{% translate "current.noCurrentIssueDesc" %}</p>
+	{% else %}
+		<ul class="issues_archive">
+			{% for issue in issues %}
+				<li>
+					{% include "frontend/objects/issue_summary.html" %}
+				</li>
+			{% endfor %}
+		</ul>
+		{% include "frontend/components/pagination.html" %}
+	{% endif %}
+</div>
+{% endblock %}

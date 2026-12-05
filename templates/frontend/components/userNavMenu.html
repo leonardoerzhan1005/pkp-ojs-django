@@ -1,0 +1,38 @@
+{# Default OJS "user" navigation menu (NavigationMenuService::getDefaultUserMenu) #}
+<ul id="navigationUser" class="pkp_navigation_user pkp_nav_list">
+	{% if user.is_authenticated %}
+		<li class="profile">
+			<a href="{% if currentJournal %}{% jurl 'dashboard_index' %}{% else %}{% url 'user_profile' %}{% endif %}">
+				{{ user.username }}
+				{% if unreadNotificationCount %}<span class="task_count">{{ unreadNotificationCount }}</span>{% endif %}
+			</a>
+			<ul>
+				{% if currentJournal %}
+				<li class="profile">
+					<a href="{% jurl 'dashboard_index' %}">{% translate "navigation.dashboard" %}</a>
+				</li>
+				{% endif %}
+				<li class="profile">
+					<a href="{% if currentJournal %}{% jurl 'user_profile' %}{% else %}{% url 'user_profile' %}{% endif %}">{% translate "common.viewProfile" %}</a>
+				</li>
+				{% if user.is_superuser %}
+				<li class="profile">
+					<a href="{% url 'admin:index' %}">{% translate "navigation.admin" %}</a>
+				</li>
+				{% endif %}
+				<li class="profile">
+					<a href="{% if currentJournal %}{% jurl 'login_signOut' %}{% else %}{% url 'login_signOut' %}{% endif %}">{% translate "user.logOut" %}</a>
+				</li>
+			</ul>
+		</li>
+	{% else %}
+		{% if not currentJournal.disable_user_reg %}
+		<li class="profile">
+			<a href="{% if currentJournal %}{% jurl 'user_register' %}{% else %}{% url 'user_register' %}{% endif %}">{% translate "navigation.register" %}</a>
+		</li>
+		{% endif %}
+		<li class="profile">
+			<a href="{% if currentJournal %}{% jurl 'login_index' %}{% else %}{% url 'login_index' %}{% endif %}">{% translate "navigation.login" %}</a>
+		</li>
+	{% endif %}
+</ul>

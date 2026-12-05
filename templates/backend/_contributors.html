@@ -1,0 +1,43 @@
+{# Contributors list + add/edit form (used in wizard and publication tab) #}
+<table class="be_table" id="contributors">
+	<thead><tr><th>{% translate "common.name" %}</th><th>{% translate "user.email" %}</th><th>{% translate "user.affiliation" %}</th><th>{% translate "common.role" %}</th><th>{% translate "author.users.contributor.principalContact" %}</th><th></th></tr></thead>
+	<tbody>
+	{% for a in authors %}
+		<tr>
+			<td>{{ a.full_name }}{% if not a.include_in_browse %} <span class="be_muted">({% translate "author.users.contributor.includeInBrowse" %}: ✗)</span>{% endif %}</td>
+			<td>{{ a.email }}</td>
+			<td>{{ a.affiliation|loc }}</td>
+			<td>{{ a.user_group.display_name }}</td>
+			<td>{% if publication.primary_contact_id == a.id %}✓{% elif canEdit %}<form method="post" action="{% jurl 'workflow_contributor' submission.id %}" class="be_actions">{% csrf_token %}<input type="hidden" name="returnTo" value="{{ returnTo }}"><input type="hidden" name="action" value="primary"><input type="hidden" name="authorId" value="{{ a.id }}"><button type="submit">✓</button></form>{% endif %}</td>
+			<td class="be_actions">{% if canEdit %}
+				<a class="be_btn" href="?{% if returnTo != 'wizard' %}section=publication&{% endif %}editAuthor={{ a.id }}#authorForm">{% translate "common.edit" %}</a>
+				<form method="post" action="{% jurl 'workflow_contributor' submission.id %}">{% csrf_token %}<input type="hidden" name="returnTo" value="{{ returnTo }}"><input type="hidden" name="authorId" value="{{ a.id }}"><button type="submit" name="action" value="up">↑</button><button type="submit" name="action" value="down">↓</button><button type="submit" name="action" value="delete" class="danger">{% translate "common.delete" %}</button></form>
+			{% endif %}</td>
+		</tr>
+	{% empty %}<tr><td colspan="6">{% translate "common.noItemsFound" %}</td></tr>{% endfor %}
+	</tbody>
+</table>
+{% if canEdit %}
+<form method="post" action="{% jurl 'workflow_contributor' submission.id %}" class="be_form be_panel" id="authorForm" style="max-width:900px">
+	<h3>{% if editAuthor %}{% translate "common.edit" %}: {{ editAuthor.full_name }}{% else %}{% translate "grid.action.addContributor" %}{% endif %}</h3>
+	<div class="be_body">
+	{% csrf_token %}
+	<input type="hidden" name="returnTo" value="{{ returnTo }}">
+	<input type="hidden" name="action" value="{% if editAuthor %}edit{% else %}add{% endif %}">
+	{% if editAuthor %}<input type="hidden" name="authorId" value="{{ editAuthor.id }}">{% endif %}
+	<div class="row2">
+		<div><label>{% translate "user.givenName" %} *</label><input type="text" name="givenName" value="{{ editAuthor.given_name|loc:locale }}" required></div>
+		<div><label>{% translate "user.familyName" %}</label><input type="text" name="familyName" value="{{ editAuthor.family_name|loc:locale }}"></div>
+		<div><label>{% translate "user.email" %} *</label><input type="email" name="email" value="{{ editAuthor.email }}" required></div>
+		<div><label>{% translate "common.country" %}</label><select name="country"><option></option>{% for code, name in countries %}<option value="{{ code }}"{% if code == editAuthor.country %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
+		<div><label>{% translate "user.affiliation" %}</label><input type="text" name="affiliation" value="{{ editAuthor.affiliation|loc:locale }}"></div>
+		<div><label>ORCID iD</label><input type="url" name="orcid" value="{{ editAuthor.orcid }}" placeholder="https://orcid.org/..."></div>
+		<div><label>{% translate "user.url" %}</label><input type="url" name="url" value="{{ editAuthor.url }}"></div>
+		<div><label>{% translate "common.role" %}</label><select name="userGroupId">{% for g in authorGroups %}<option value="{{ g.id }}"{% if g.id == editAuthor.user_group_id %} selected{% endif %}>{{ g.display_name }}</option>{% endfor %}</select></div>
+	</div>
+	<label>{% translate "user.biography" %}</label><textarea name="biography" rows="3">{{ editAuthor.biography|loc:locale }}</textarea>
+	<div class="inline"><label><input type="checkbox" name="includeInBrowse" value="1"{% if not editAuthor or editAuthor.include_in_browse %} checked{% endif %}> {% translate "author.users.contributor.includeInBrowse" %}</label></div>
+	<p><button type="submit" class="primary">{% translate "common.save" %}</button>{% if editAuthor %} <a class="be_btn" href="?{% if returnTo != 'wizard' %}section=publication&pub=contributors{% endif %}">{% translate "common.cancel" %}</a>{% endif %}</p>
+	</div>
+</form>
+{% endif %}

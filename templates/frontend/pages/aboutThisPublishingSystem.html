@@ -1,0 +1,9 @@
+{% extends "frontend/layout.html" %}
+{% block page_title %}{% translate "about.aboutThisPublishingSystem" %}{% endblock %}
+{% block content %}
+<div class="page page_about_publishing_system">
+	{% include "frontend/components/breadcrumbs.html" with currentTitleKey="about.aboutThisPublishingSystem" %}
+	<h1>{% translate "about.aboutThisPublishingSystem" %}</h1>
+	<p>{% if currentJournal %}{% translate "about.aboutOJSJournal" ojsVersion="3.5 (Django port)" contactUrl="" %}{% else %}{% translate "about.aboutOJSSite" ojsVersion="3.5 (Django port)" %}{% endif %}</p>
+</div><!-- .page -->
+{% endblock %}

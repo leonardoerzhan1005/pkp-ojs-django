@@ -1,0 +1,55 @@
+{# Port of templates/frontend/components/primaryNavMenu.tpl #}
+<ul id="navigationPrimary" class="pkp_navigation_primary pkp_nav_list">
+	{% if currentJournal %}
+		{% if currentJournal.enable_announcements %}
+			<li>
+				<a href="{% jurl 'announcement_index' %}">
+					{% translate "announcement.announcements" %}
+				</a>
+			</li>
+		{% endif %}
+
+		{% if currentJournal.publishing_mode != 2 %}
+			<li>
+				<a href="{% jurl 'issue_current' %}">
+					{% translate "navigation.current" %}
+				</a>
+			</li>
+			<li>
+				<a href="{% jurl 'issue_archive' %}">
+					{% translate "navigation.archives" %}
+				</a>
+			</li>
+		{% endif %}
+
+		<li>
+			<a href="{% jurl 'about_index' %}">
+				{% translate "navigation.about" %}
+			</a>
+			<ul>
+				<li>
+					<a href="{% jurl 'about_index' %}">
+						{% translate "about.aboutContext" %}
+					</a>
+				</li>
+				<li>
+					<a href="{% jurl 'about_editorialMasthead' %}">
+						{% translate "common.editorialMasthead" %}
+					</a>
+				</li>
+				<li>
+					<a href="{% jurl 'about_submissions' %}">
+						{% translate "about.submissions" %}
+					</a>
+				</li>
+				{% if currentJournal.mailing_address or currentJournal.contact_name %}
+					<li>
+						<a href="{% jurl 'about_contact' %}">
+							{% translate "about.contact" %}
+						</a>
+					</li>
+				{% endif %}
+			</ul>
+		</li>
+	{% endif %}
+</ul>

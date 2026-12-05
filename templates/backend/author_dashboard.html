@@ -1,0 +1,83 @@
+{% extends "backend/base.html" %}
+{% block page_title %}#{{ submission.id }} {{ publication.localized_title }}{% endblock %}
+{% block crumbs %}<li class="current"><span>#{{ submission.id }}</span></li>{% endblock %}
+{% block backend %}
+<h1 style="margin-bottom:.2em">{{ publication.localized_title }}</h1>
+<p class="be_muted">#{{ submission.id }} · {{ publication.author_string }} ·
+	<span class="be_badge stage{{ submission.stage_id }}">{{ submission.stage_label }}</span>
+	<span class="be_badge{% if submission.status == 4 %} declined{% elif submission.status == 3 %} published{% endif %}">{{ submission.status_label }}</span>
+	{% if submission.status == 3 %}· <a href="{% jurl 'article_view' submission.best_id %}">{% translate "common.view" %}</a>{% endif %}
+</p>
+
+<div class="be_grid">
+<div>
+	{% if decisions %}
+	<div class="be_panel"><h3>{% translate "editor.submission.decision" %}</h3><div class="be_body">
+		{% for d in decisions %}<div class="be_note"><strong>{{ d.get_decision_display }}</strong> <span class="be_muted">{{ d.date_decided|date:"Y-m-d" }}</span>{{ d.message|linebreaksbr }}</div>{% endfor %}
+	</div></div>
+	{% endif %}
+
+	<div class="be_panel"><h3>{% translate "submission.submit.submissionFiles" %}</h3><div class="be_body">
+		<ul>{% for f in submissionFiles %}<li><a href="{% jurl 'file_download' f.id %}">{{ f }}</a> <span class="be_muted">{{ f.genre|default:"" }}</span></li>{% empty %}<li>—</li>{% endfor %}</ul>
+	</div></div>
+
+	{% if visibleReviews %}
+	<div class="be_panel"><h3>{% translate "editor.review.reviewerComments" %}</h3><div class="be_body">
+		{% for ra in visibleReviews %}
+			<div class="be_note"><strong>{% translate "user.role.reviewer" %} {{ forloop.counter }}</strong> <span class="be_muted">{% translate "common.reviewRoundNumber" round=ra.review_round.round %}</span>
+			{% for c in ra.comments.all %}{% if c.viewable %}<div>{{ c.comments|linebreaksbr }}</div>{% endif %}{% endfor %}
+			{% for f in ra.files.all %}{% if f.viewable %}<div><a href="{% jurl 'file_download' f.id %}">📎 {{ f }}</a></div>{% endif %}{% endfor %}
+			</div>
+		{% endfor %}
+	</div></div>
+	{% endif %}
+
+	{% if rounds %}
+	<div class="be_panel"><h3>{% translate "editor.submission.revisions" %}</h3><div class="be_body">
+		{% if currentRound %}<div class="cmp_notification notice">{% translate "common.reviewRoundNumber" round=currentRound.round %}: {{ currentRound.status_label }}</div>{% endif %}
+		<ul>{% for f in revisionFiles %}<li><a href="{% jurl 'file_download' f.id %}">{{ f }}</a> <span class="be_muted">{{ f.created_at|date:"Y-m-d" }}</span></li>{% empty %}<li>—</li>{% endfor %}</ul>
+		{% if canUploadRevisions %}
+		<form method="post" enctype="multipart/form-data" action="{% jurl 'workflow_upload' submission.id %}" class="be_form" style="display:flex;gap:.5em;align-items:end;flex-wrap:wrap">{% csrf_token %}
+			<input type="hidden" name="fileStage" value="15">
+			<div><label>{% translate "submission.upload.fileContents" %}</label><select name="genreId">{% for g in genres %}<option value="{{ g.id }}">{{ g }}</option>{% endfor %}</select></div>
+			<div><label>{% translate "common.file" %}</label><input type="file" name="file" required></div>
+			<div><button type="submit" class="primary">{% translate "submission.upload.uploadFiles" %}</button></div>
+		</form>
+		{% endif %}
+	</div></div>
+	{% endif %}
+
+	{% if copyeditedFiles %}
+	<div class="be_panel"><h3>{% translate "submission.copyedited" %}</h3><div class="be_body"><ul>{% for f in copyeditedFiles %}<li><a href="{% jurl 'file_download' f.id %}">{{ f }}</a></li>{% endfor %}</ul></div></div>
+	{% endif %}
+
+	<div class="be_panel"><h3>{% translate "submission.queries.discussions" %}</h3><div class="be_body">
+		{% for q in queries %}
+			<details class="be_panel" open><summary>{{ q.subject }}</summary><div class="be_body">
+				{% for n in q.notes.all %}<div class="be_note"><span class="be_muted">{{ n.user.full_name }} · {{ n.date_created|date:"Y-m-d H:i" }}</span>{{ n.contents|linebreaksbr }}{% for f in n.files.all %}<div><a href="{% jurl 'file_download' f.id %}">📎 {{ f }}</a></div>{% endfor %}</div>{% endfor %}
+				{% if not q.closed %}<form method="post" enctype="multipart/form-data" action="{% jurl 'workflow_query' submission.id %}" class="be_form">{% csrf_token %}<input type="hidden" name="queryId" value="{{ q.id }}"><input type="hidden" name="action" value="reply">
+					<textarea name="contents" rows="3" required></textarea><input type="file" name="file"><button type="submit">{% translate "submission.query.addNote" %}</button></form>{% endif %}
+			</div></details>
+		{% empty %}<p class="be_muted">{% translate "common.noItemsFound" %}</p>{% endfor %}
+		{% if editors %}
+		<details><summary class="be_btn">{% translate "grid.action.addQuery" %}</summary>
+			<form method="post" action="{% jurl 'workflow_query' submission.id %}" class="be_form">{% csrf_token %}<input type="hidden" name="stage" value="{{ submission.stage_id }}">
+				{% for e in editors %}<input type="hidden" name="participantIds" value="{{ e.id }}">{% endfor %}
+				<label>{% translate "common.subject" %}</label><input type="text" name="subject" required>
+				<label>{% translate "stageParticipants.notify.message" %}</label><textarea name="contents" rows="4" required></textarea>
+				<button type="submit" class="primary">{% translate "common.add" %}</button>
+			</form>
+		</details>
+		{% endif %}
+	</div></div>
+</div>
+<aside>
+	<div class="be_panel"><h3>{% translate "common.details" %}</h3><div class="be_body"><dl class="be_meta">
+		<dt>{% translate "section.section" %}</dt><dd>{{ publication.section.title|loc }}</dd>
+		<dt>{% translate "submissions.submitted" %}</dt><dd>{{ submission.date_submitted|date:"Y-m-d" }}</dd>
+		<dt>{% translate "common.abstract" %}</dt><dd>{{ publication.abstract|loc|strip_unsafe_html|truncatewords_html:60 }}</dd>
+		<dt>{% translate "publication.contributors" %}</dt><dd>{% for a in publication.authors.all %}{{ a.full_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</dd>
+	</dl></div></div>
+</aside>
+</div>
+{% endblock %}

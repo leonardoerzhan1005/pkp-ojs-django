@@ -1,0 +1,17 @@
+{% extends "backend/base.html" %}
+{% block page_title %}{% translate "submission.submit.submissionComplete" %}{% endblock %}
+{% block main %}
+{# Port of lib/pkp/templates/submission/complete.tpl #}
+<div class="app__page be-page be-wizard">
+	<h1 class="app__pageHeading app__pageHeading--center app__pageHeading--spacious">{% translate "submission.submit.submissionComplete" %}</h1>
+	<div class="app__contentPanel">
+		<p>{% translate "submission.submit.whatNext.description" %}</p>
+		<p class="pt-2">{% translate "submission.submit.whatNext.forNow" %}</p>
+		<ul role="list">
+			<li><a href="{% jurl 'authorDashboard_submission' submission.id %}">{% translate "submission.submit.whatNext.review" %}</a></li>
+			<li><a href="{% jurl 'submission_start' %}">{% translate "submission.submit.whatNext.create" %}</a></li>
+			<li><a href="{% jurl 'dashboard_index' %}">{% translate "submission.submit.whatNext.return" %}</a></li>
+		</ul>
+	</div>
+</div>
+{% endblock %}

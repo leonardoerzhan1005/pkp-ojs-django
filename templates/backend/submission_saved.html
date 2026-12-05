@@ -1,0 +1,12 @@
+{% extends "backend/base.html" %}
+{% block page_title %}{% translate "submission.wizard.saved" %}{% endblock %}
+{% block main %}
+{# Port of lib/pkp/templates/submission/saved.tpl #}
+<div class="app__page be-page be-wizard">
+	<h1 class="app__pageHeading app__pageHeading--center app__pageHeading--spacious">{% translate "submission.wizard.saved" %}</h1>
+	<div class="app__contentPanel">
+		<p>{% translate "submission.wizard.saved.description" %}</p>
+		<p><a href="{% jurl 'submission_wizard' submission.id submission.submission_progress|default:'details' %}">{{ submission.current_publication.short_author_string }} — {{ submission.current_publication.full_title|strip_unsafe_html }}</a></p>
+	</div>
+</div>
+{% endblock %}

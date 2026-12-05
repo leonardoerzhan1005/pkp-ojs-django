@@ -1,0 +1,13 @@
+{% if prevUrl or nextUrl %}
+	<div class="cmp_pagination" aria-label="{% translate 'common.pagination.label' %}">
+		{% if prevUrl %}
+			<a class="prev" href="{{ prevUrl }}">{% translate "help.previous" %}</a>
+		{% endif %}
+		<span class="current">
+			{% translate "common.pagination" start=showingStart end=showingEnd total=total %}
+		</span>
+		{% if nextUrl %}
+			<a class="next" href="{{ nextUrl }}">{% translate "help.next" %}</a>
+		{% endif %}
+	</div>
+{% endif %}

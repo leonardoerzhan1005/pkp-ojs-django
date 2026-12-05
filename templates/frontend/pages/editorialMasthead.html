@@ -1,0 +1,34 @@
+{% extends "frontend/layout.html" %}
+{% block page_title %}{% translate "common.editorialMasthead" %}{% endblock %}
+{% block content %}
+<div class="page page_masthead">
+	{% include "frontend/components/breadcrumbs.html" with currentTitleKey="common.editorialMasthead" %}
+	<h1>{% translate "common.editorialMasthead" %}</h1>
+	{% for role in mastheadRoles %}
+		<h2>{{ role.group.display_name }}</h2>
+		<ul class="user_listing" role="list">
+		{% for m in role.members %}
+			<li>
+				<span class="date_start">{% translate "common.fromUntil" from=m.date_start|date:"Y" until="" %}</span>
+				<span class="name">{{ m.user.full_name }}</span>
+				{% with aff=m.user.affiliation|loc %}{% if aff %}<span class="affiliation">{{ aff }}</span>{% endif %}{% endwith %}
+			</li>
+		{% endfor %}
+		</ul>
+	{% endfor %}
+	{% with team=currentJournal.editorial_team|loc %}{% if team %}<div class="editorial_team">{{ team|strip_unsafe_html }}</div>{% endif %}{% endwith %}
+	{% if reviewers %}
+		<hr>
+		<h2>{% translate "common.editorialMasthead.peerReviewers" %}</h2>
+		<p>{% translate "common.editorialMasthead.peerReviewers.description" year=previousYear %}</p>
+		<ul class="user_listing" role="list">
+		{% for reviewer in reviewers %}
+			<li>
+				<span class="name">{{ reviewer.full_name }}</span>
+				{% with aff=reviewer.affiliation|loc %}{% if aff %}<span class="affiliation">{{ aff }}</span>{% endif %}{% endwith %}
+			</li>
+		{% endfor %}
+		</ul>
+	{% endif %}
+</div><!-- .page -->
+{% endblock %}

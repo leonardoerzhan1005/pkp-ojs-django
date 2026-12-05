@@ -1,0 +1,107 @@
+{% extends "backend/base.html" %}
+{% block page_title %}{% translate "submission.wizard.title" %}{% endblock %}
+{% block main %}
+{# Port of lib/pkp/templates/submission/start.tpl + StartSubmissionForm (Panel > PanelSection > PkpForm) #}
+<div class="app__page be-page be-wizard">
+	<h1 class="app__pageHeading app__pageHeading--center app__pageHeading--spacious">{% translate "submission.wizard.title" %}</h1>
+
+	{% if currentJournal.disable_submissions %}
+	<div class="pkpNotification pkpNotification--warning">{% translate "manager.setup.disableSubmissions.notAccepting" %}</div>
+	{% else %}
+	<div class="panel panel--wide">
+		<div class="panelSection">
+			<div class="panelSection__content">
+				<form method="post" class="pkpForm startSubmissionPage__form be-pkpform" novalidate>
+					{% csrf_token %}
+					{% if errors %}<div class="pkpNotification pkpNotification--warning" role="alert">{% translate "form.errors" count=errorCount %}</div>{% endif %}
+					<fieldset class="pkpFormGroup">
+						<div class="pkpFormGroup__fields">
+
+							<div class="pkpFormField pkpFormField--text{% if errors.title %} pkpFormField--hasError{% endif %}">
+								<div class="pkpFormField__heading"><label for="title" class="pkpFormFieldLabel">{% translate "common.title" %}<span class="pkpFormFieldLabel__required"><span aria-hidden="true">*</span><span class="-screenReader">{% translate "common.required" %}</span></span></label></div>
+								<div class="pkpFormField__control"><input id="title" name="title" type="text" class="pkpFormField__input pkpFormField--text__input" value="{{ values.title }}" required></div>
+								{% if errors.title %}<div class="pkpFormField__error" role="alert">{{ errors.title }}</div>{% endif %}
+							</div>
+
+							{% if sections|length > 1 %}
+							<fieldset class="pkpFormField pkpFormField--options{% if errors.sectionId %} pkpFormField--hasError{% endif %}">
+								<legend class="pkpFormField--options__legend">{% translate "section.section" %}<span class="pkpFormFieldLabel__required"><span aria-hidden="true">*</span></span></legend>
+								<div class="pkpFormField__description pkpFormField--options__description semantic-defaults">{% translate "author.submit.journalSectionDescription" %}</div>
+								<div class="pkpFormField__control">
+									{% for s in sections %}
+									<label class="pkpFormField--options__option"><input class="pkpFormField--options__input" type="radio" name="sectionId" value="{{ s.id }}" data-section-policy{% if s.id|stringformat:"s" == selectedSection %} checked{% endif %}> {{ s.title|loc }}</label>
+									{% endfor %}
+								</div>
+								{% if errors.sectionId %}<div class="pkpFormField__error" role="alert">{{ errors.sectionId }}</div>{% endif %}
+							</fieldset>
+							{% for s in sections %}{% with policy=s.policy|loc %}{% if policy|striptags|cut:" " %}
+							<div class="pkpFormField pkpFormField--html be-section-policy" data-section="{{ s.id }}"{% if s.id|stringformat:"s" != selectedSection %} hidden{% endif %}>
+								<div class="pkpFormField__heading"><span class="pkpFormFieldLabel">{{ s.title|loc }}</span></div>
+								<div class="pkpFormField__description semantic-defaults">{{ policy|strip_unsafe_html }}</div>
+							</div>
+							{% endif %}{% endwith %}{% endfor %}
+							{% else %}
+								{% for s in sections %}<input type="hidden" name="sectionId" value="{{ s.id }}">{% endfor %}
+							{% endif %}
+
+							{% with help=currentJournal.begin_submission_help|loc %}{% if help %}
+							<div class="pkpFormField pkpFormField--html">
+								<div class="pkpFormField__heading"><span class="pkpFormFieldLabel">{% translate "submission.wizard.beforeStart" %}</span></div>
+								<div class="pkpFormField__description semantic-defaults">{{ help|strip_unsafe_html }}</div>
+							</div>
+							{% endif %}{% endwith %}
+
+							{% if currentJournal.supported_locales|length > 1 %}
+							<fieldset class="pkpFormField pkpFormField--options">
+								<legend class="pkpFormField--options__legend">{% translate "submission.submit.submissionLocale" %}<span class="pkpFormFieldLabel__required"><span aria-hidden="true">*</span></span></legend>
+								<div class="pkpFormField__description pkpFormField--options__description semantic-defaults">{% translate "submission.submit.submissionLocaleDescription" %}</div>
+								<div class="pkpFormField__control">
+									{% for code, name in supportedLocales.items %}{% if code in currentJournal.supported_locales %}
+									<label class="pkpFormField--options__option"><input class="pkpFormField--options__input" type="radio" name="locale" value="{{ code }}"{% if code == selectedLocale %} checked{% endif %}> {{ name }}</label>
+									{% endif %}{% endfor %}
+								</div>
+							</fieldset>
+							{% endif %}
+
+							{% if checklist %}
+							<fieldset class="pkpFormField pkpFormField--options{% if errors.submissionRequirements %} pkpFormField--hasError{% endif %}">
+								<legend class="pkpFormField--options__legend">{% translate "submission.submit.submissionChecklist" %}<span class="pkpFormFieldLabel__required"><span aria-hidden="true">*</span></span></legend>
+								<div class="pkpFormField__description pkpFormField--options__description semantic-defaults">{{ checklist|strip_unsafe_html }}</div>
+								<div class="pkpFormField__control">
+									<label class="pkpFormField--options__option"><input class="pkpFormField--options__input" type="checkbox" name="submissionRequirements" value="1"{% if values.submissionRequirements %} checked{% endif %}> {% translate "submission.submit.submissionChecklistConfirm" %}</label>
+								</div>
+								{% if errors.submissionRequirements %}<div class="pkpFormField__error" role="alert">{{ errors.submissionRequirements }}</div>{% endif %}
+							</fieldset>
+							{% endif %}
+
+							{% if currentJournal.privacy_statement|loc %}
+							<fieldset class="pkpFormField pkpFormField--options{% if errors.privacyConsent %} pkpFormField--hasError{% endif %}">
+								<legend class="pkpFormField--options__legend">{% translate "submission.wizard.privacyConsent" %}<span class="pkpFormFieldLabel__required"><span aria-hidden="true">*</span></span></legend>
+								<div class="pkpFormField__control">
+									<label class="pkpFormField--options__option"><input class="pkpFormField--options__input" type="checkbox" name="privacyConsent" value="1"{% if values.privacyConsent %} checked{% endif %}> {% jurl 'about_privacy' as privacyUrl %}{% translate "user.register.form.privacyConsent" privacyUrl=privacyUrl as consent %}{{ consent|safe }}</label>
+								</div>
+								{% if errors.privacyConsent %}<div class="pkpFormField__error" role="alert">{{ errors.privacyConsent }}</div>{% endif %}
+							</fieldset>
+							{% endif %}
+						</div>
+					</fieldset>
+					<div class="pkpFormPage__footer"><div class="pkpFormPage__buttons">
+						<button type="submit" class="pkpButton be-btn be-btn--primary">{% translate "submission.wizard.start" %}</button>
+					</div></div>
+				</form>
+			</div>
+		</div>
+	</div>
+	{% endif %}
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+// FieldHTML 'sectionDescription{id}' with showWhen: ['sectionId', id]
+document.querySelectorAll('[data-section-policy]').forEach(function (r) {
+	r.addEventListener('change', function () {
+		document.querySelectorAll('.be-section-policy').forEach(function (d) { d.hidden = d.dataset.section !== r.value; });
+	});
+});
+</script>
+{% endblock %}

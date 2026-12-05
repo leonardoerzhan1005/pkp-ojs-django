@@ -1,0 +1,24 @@
+{# Port of templates/frontend/objects/issue_summary.tpl #}
+<div class="obj_issue_summary">
+	{% if issue.cover_image %}
+		<a class="cover" href="{% jurl 'issue_view' issue.best_id %}">
+			<img src="{{ issue.cover_image_url }}" alt="{{ issue.cover_image_alt_text|loc }}">
+		</a>
+	{% endif %}
+
+	<h2>
+		<a class="title" href="{% jurl 'issue_view' issue.best_id %}">
+			{% with title=issue.title|loc %}
+			{% if issue.show_title and title %}{{ title }}{% else %}{{ issue.series }}{% endif %}
+		</a>
+		{% if issue.show_title and title and issue.series %}
+			<div class="series">
+				{{ issue.series }}
+			</div>
+		{% endif %}
+			{% endwith %}
+	</h2>
+	<div class="description">
+		{{ issue.description|loc|strip_unsafe_html }}
+	</div>
+</div><!-- .obj_issue_summary -->

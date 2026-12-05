@@ -1,0 +1,53 @@
+{# Port of templates/frontend/objects/article_summary.tpl #}
+{% with publication=article.current_publication %}
+<div class="obj_article_summary">
+	{% if publication.cover_image %}
+		<div class="cover">
+			<a href="{% jurl 'article_view' article.best_id journal=article.journal %}" class="file">
+				<img src="{{ publication.cover_image_url }}" alt="{{ publication.cover_image_alt_text|loc }}">
+			</a>
+		</div>
+	{% endif %}
+
+	<{{ heading|default:"h2" }} class="title">
+		<a id="article-{{ article.id }}" href="{% jurl 'article_view' article.best_id journal=article.journal %}">
+			{% if currentJournal %}
+				{{ publication.localized_title|strip_unsafe_html }}
+				{% with sub=publication.subtitle|loc %}{% if sub %}<span class="subtitle">{{ sub|strip_unsafe_html }}</span>{% endif %}{% endwith %}
+			{% else %}
+				{{ publication.full_title|strip_unsafe_html }}
+				<span class="subtitle">{{ article.journal.localized_name }}</span>
+			{% endif %}
+		</a>
+	</{{ heading|default:"h2" }}>
+
+	{% if publication.hide_author == 2 or publication.hide_author == 0 and not publication.section.hide_author %}{% with showAuthor=True %}
+	<div class="meta">
+		<div class="authors">
+			{{ publication.author_string }}
+		</div>
+		{% if publication.pages %}
+			<div class="pages">{{ publication.pages }}</div>
+		{% endif %}
+		{% if showDatePublished and publication.date_published %}
+			<div class="published">{{ publication.date_published|date_short }}</div>
+		{% endif %}
+	</div>
+	{% endwith %}{% elif publication.pages or showDatePublished and publication.date_published %}
+	<div class="meta">
+		{% if publication.pages %}<div class="pages">{{ publication.pages }}</div>{% endif %}
+		{% if showDatePublished and publication.date_published %}<div class="published">{{ publication.date_published|date_short }}</div>{% endif %}
+	</div>
+	{% endif %}
+
+	{% if not hideGalleys %}
+		<ul class="galleys_links">
+			{% for galley in publication.galleys.all %}{% if not galley.is_supplementary %}
+				<li>
+					{% include "frontend/objects/galley_link.html" with parentIssue=None restricted=article.restricted %}
+				</li>
+			{% endif %}{% endfor %}
+		</ul>
+	{% endif %}
+</div>
+{% endwith %}

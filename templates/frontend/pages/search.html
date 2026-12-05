@@ -1,0 +1,85 @@
+{% extends "frontend/layout.html" %}
+{# Port of templates/frontend/pages/search.tpl #}
+{% block page_title %}{% translate "common.search" %}{% endblock %}
+{% block content %}
+<div class="page page_search">
+	{% include "frontend/components/breadcrumbs.html" with currentTitleKey="common.search" %}
+	<h1>
+		{% translate "common.search" %}
+	</h1>
+
+	<form class="cmp_form" method="get" action="{% jurl 'search_search' %}" role="form">
+		<div class="search_input">
+			<label class="pkp_screen_reader" for="query">
+				{% translate "search.searchFor" %}
+			</label>
+			<input type="text" id="query" name="query" value="{{ query }}" class="query" placeholder="{% translate 'common.search' %}">
+		</div>
+
+		<fieldset class="search_advanced">
+			<legend>
+				{% translate "search.advancedFilters" %}
+			</legend>
+			<div class="date_range">
+				<div class="from">
+					<fieldset>
+						<legend>{% translate "search.dateFrom" %}</legend>
+						<label><span class="pkp_screen_reader">{% translate "common.year" %}</span>
+						<select name="dateFromYear"><option value=""></option>{% for y in years %}<option value="{{ y }}"{% if y == dateFromYear %} selected{% endif %}>{{ y }}</option>{% endfor %}</select></label>
+					</fieldset>
+				</div>
+				<div class="to">
+					<fieldset>
+						<legend>{% translate "search.dateTo" %}</legend>
+						<label><span class="pkp_screen_reader">{% translate "common.year" %}</span>
+						<select name="dateToYear"><option value=""></option>{% for y in years %}<option value="{{ y }}"{% if y == dateToYear %} selected{% endif %}>{{ y }}</option>{% endfor %}</select></label>
+					</fieldset>
+				</div>
+			</div>
+			<div class="author">
+				<label class="label" for="authors">
+					{% translate "search.author" %}
+				</label>
+				<input type="text" id="authors" name="authors" value="{{ authors }}">
+			</div>
+		</fieldset>
+
+		<div class="submit">
+			<button class="submit" type="submit">{% translate "common.search" %}</button>
+		</div>
+	</form>
+
+	<h2 class="pkp_screen_reader">{% translate "search.searchResults" %}</h2>
+
+	{% if searched and page_obj.paginator.count %}
+		<div class="pkp_screen_reader" role="status">
+			{% if page_obj.paginator.count > 1 %}
+				{% translate "search.searchResults.foundPlural" count=page_obj.paginator.count %}
+			{% else %}
+				{% translate "search.searchResults.foundSingle" %}
+			{% endif %}
+		</div>
+	{% endif %}
+
+	<ul class="search_results">
+		{% for article in page_obj %}
+			<li>
+				{% include "frontend/objects/article_summary.html" with showDatePublished=True hideGalleys=True heading="h3" %}
+			</li>
+		{% endfor %}
+	</ul>
+
+	{% if searched and not page_obj.paginator.count %}
+		<span role="status">
+			{% include "frontend/components/notification.html" with type="notice" messageKey="search.noResults" %}
+		</span>
+	{% elif searched %}
+		<div class="cmp_pagination">
+			{% translate "navigation.items" from=page_obj.start_index to=page_obj.end_index total=page_obj.paginator.count %}
+			{% if page_obj.has_previous %}<a href="{% query_merge request page=page_obj.previous_page_number %}#results">&lt;</a>{% endif %}
+			{% for n in page_obj.paginator.page_range %}{% if n == page_obj.number %}<strong>{{ n }}</strong>{% else %}<a href="{% query_merge request page=n %}#results">{{ n }}</a>{% endif %} {% endfor %}
+			{% if page_obj.has_next %}<a href="{% query_merge request page=page_obj.next_page_number %}#results">&gt;</a>{% endif %}
+		</div>
+	{% endif %}
+</div><!-- .page -->
+{% endblock %}

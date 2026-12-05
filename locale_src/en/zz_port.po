@@ -1,0 +1,28 @@
+# Strings added by the Django port (not present in OJS 3.5 catalogues).
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "notification.markAllRead"
+msgstr "Mark all as read"
+
+msgid "submission.shortAuthor.etAl"
+msgstr "et al."
+
+msgid "editor.submission.recommendOnly"
+msgstr "Recommend only"
+
+msgid "reviewer.submission.reviewRequest"
+msgstr "Review Request"
+
+msgid "submission.queries.discussions"
+msgstr "Discussions"
+
+msgid "editor.review.showToAuthor"
+msgstr "Show to author"
+
+msgid "editor.review.hideFromAuthor"
+msgstr "Hide from author"
+
+msgid "submission.dashboard.view.deleted"
+msgstr "Deleted"

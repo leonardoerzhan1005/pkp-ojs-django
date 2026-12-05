@@ -1,0 +1,21 @@
+<nav class="cmp_breadcrumbs" role="navigation">
+	<ol>
+		<li>
+			<a href="{% if currentJournal %}{% jurl 'index' %}{% else %}{% url 'index_site' %}{% endif %}">
+				{% translate "common.homepageNavigationLabel" %}
+			</a>
+			<span class="separator">{% translate "navigation.breadcrumbSeparator" %}</span>
+		</li>
+		{% for crumb in crumbs %}
+		<li>
+			<a href="{{ crumb.url }}">{{ crumb.title }}</a>
+			<span class="separator">{% translate "navigation.breadcrumbSeparator" %}</span>
+		</li>
+		{% endfor %}
+		<li class="current">
+			<span aria-current="page">
+				{% if currentTitleKey %}{% translate currentTitleKey %}{% else %}{{ currentTitle }}{% endif %}
+			</span>
+		</li>
+	</ol>
+</nav>

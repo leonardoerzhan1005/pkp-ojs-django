@@ -1,0 +1,323 @@
+{% extends "backend/base.html" %}{% load backend_ui %}
+{% block page_title %}{{ submission.id }} — {{ publication.localized_title|striptags }}{% endblock %}
+{% block sidemenu %}{% endblock %}
+{% block main %}
+{# Port of ui-library pages/workflow/WorkflowPage.vue (SideModalBody + SideModalLayoutMenu2Columns), rendered as a full page #}
+<div class="be-wf">
+	<div class="be-wf__header">
+		<a class="be-wf__back" href="{% if isAuthorView %}{% jurl 'dashboard_mySubmissions' %}{% else %}{% jurl 'dashboard_index' %}{% endif %}" title="{% translate 'common.close' %}">{% icon "ChevronLeft" "h-8 w-8" %}<span class="sr-only">{% translate "common.close" %}</span></a>
+		<div class="be-wf__headtext">
+			<div class="be-wf__pretitle">{{ submission.id }}</div>
+			<h1 class="be-wf__title"><span class="underline">{{ publication.short_author_string|default:publication.localized_title }}</span></h1>
+			<div class="be-wf__desc">{{ publication.localized_full_title|default:publication.localized_title|strip_unsafe_html }}</div>
+			<div class="be-wf__stage"><span class="be-stage"><span class="be-stage__dot be-stage--{{ stageKey }}" aria-hidden="true"></span><span class="be-stage__label">{{ stageLabel }}</span></span></div>
+		</div>
+		<div class="be-wf__headactions">
+			{% if submission.status == 3 %}<a class="be-btn" href="{% jurl 'article_view' submission.best_id %}">{% translate "common.view" %}</a>
+			{% elif submission.stage_id >= 4 %}<a class="be-btn" href="{% jurl 'article_view' submission.id %}">{% translate "common.preview" %}</a>{% endif %}
+			{% if isEditor %}<a class="be-btn" href="{{ workflowBase }}?section=activity">{% translate "editor.activityLog" %}</a>{% endif %}
+		</div>
+	</div>
+
+	<div class="be-wf__layout">
+		<nav class="be-wf__menu" aria-label="{% translate 'manager.workflow' %}">
+			<ul class="be-menu be-menu--compact">
+			{% for group in workflowMenu %}
+				<li class="be-menu__root"><details open>
+					<summary class="be-menu__item be-menu__item--root"><span>{{ group.label }}</span><span class="be-menu__caret">{% icon "Dropdown" "h-4 w-4 be-caret-down" %}{% icon "Dropup" "h-4 w-4 be-caret-up" %}</span></summary>
+					<ul>
+					{% for item in group.children %}
+						<li><a href="{{ item.url }}" class="be-menu__item be-menu__item--child{% if item.active %} is-active{% endif %}{% if item.stripe %} be-stripe be-stripe--{{ item.stripe }}{% endif %}"{% if item.active %} aria-current="page"{% endif %}><span>{{ item.label }}</span></a>
+						{% if item.children %}<ul>{% for c in item.children %}
+							<li><a href="{{ c.url }}" class="be-menu__item be-menu__item--level3{% if c.active %} is-active{% endif %}{% if c.stripe %} be-stripe be-stripe--{{ c.stripe }}{% endif %}"{% if c.active %} aria-current="page"{% endif %}><span>{{ c.label }}</span></a></li>
+						{% endfor %}</ul>{% endif %}
+						</li>
+					{% endfor %}
+					</ul>
+				</details></li>
+			{% endfor %}
+			</ul>
+			<div class="be-wf__menufill"></div>
+		</nav>
+
+		<div class="be-wf__content">
+			<h2 class="be-wf__heading">{% if section == "activity" %}{% translate "editor.activityLog" %}{% else %}{{ menuTitle }}{% endif %}</h2>
+			<div class="be-wf__columns">
+			{% if section == "workflow" %}
+				<div class="be-wf__primary">
+					{% if stageStatus %}
+					<div class="be-wf-status">
+						<h3>{{ stageStatus.heading }}</h3>
+						<p>{{ stageStatus.body }}</p>
+					</div>
+					{% endif %}
+
+					{% if stage == 3 and not rounds and stage <= submission.stage_id %}<div class="be-wf-status"><p>{% translate "editor.review.notInitiated" %}</p></div>{% endif %}
+
+					{% if isAuthorView and stage == 3 %}
+					{% if authorNotifications %}
+					{# WorkflowListingEmails.vue #}
+					<div class="be-wf-emails">
+						<h3>{% translate "notification.notifications" %}</h3>
+						<ul>{% for d in authorNotifications %}
+							<li><button type="button" class="be-btn be-btn--link be-btn--flush" onclick="var x=document.getElementById('decision-{{ d.id }}');x.hidden=!x.hidden">{{ d.get_decision_display }}</button><span class="text-secondary">{{ d.date_decided|date:"Y-m-d H:i" }}</span>
+								<div id="decision-{{ d.id }}" class="be-note" hidden>{% if d.message %}{{ d.message|linebreaksbr }}{% else %}{% translate "common.noneProvided" %}{% endif %}</div></li>
+						{% endfor %}</ul>
+					</div>
+					{% endif %}
+					{% if authorReviewerRows %}
+					{# ReviewerManager with redactedForAuthors: Reviewer / Type / Actions #}
+					<div class="be-ptable" id="reviewers">
+						<div class="be-ptable__head"><div><span class="be-ptable__label">{% translate "user.role.reviewers" %}</span></div></div>
+						<table class="be-table">
+							<thead><tr><th scope="col">{% translate "user.role.reviewer" %}</th><th scope="col">{% translate "common.type" %}</th><th scope="col">{% translate "grid.columns.actions" %}</th></tr></thead>
+							<tbody>
+							{% for row in authorReviewerRows %}{% with ra=row.ra %}
+								<tr><th scope="row" class="be-table__rowhead">{{ row.name }}</th><td>{{ row.method }}</td>
+									<td><div class="be-ractions">{% if row.can_read %}<button type="button" class="be-btn be-btn--compact" onclick="var d=document.getElementById('review-{{ ra.id }}');d.hidden=!d.hidden">{% translate "editor.review.readReview" %}</button>{% endif %}</div></td></tr>
+								{% if row.can_read %}
+								<tr id="review-{{ ra.id }}" hidden class="be-table__detail"><td colspan="3">
+									{% if ra.recommendation %}<div class="be-note"><div class="text-secondary">{% translate "reviewer.article.recommendation" %}</div>{{ ra.recommendation_label }}</div>{% endif %}
+									{% for c in ra.comments.all %}{% if c.viewable %}<div class="be-note">{{ c.comments|linebreaksbr }}</div>{% endif %}{% endfor %}
+									{% for f in ra.files.all %}{% if f.viewable %}<div class="be-note__file"><a href="{% jurl 'file_download' f.id %}">{{ f }}</a></div>{% endif %}{% endfor %}
+								</td></tr>
+								{% endif %}
+							{% endwith %}{% endfor %}
+							</tbody>
+						</table>
+					</div>
+					{% endif %}
+					{% endif %}
+
+					{% for g in fileGroups %}
+					<div class="be-ptable">
+						<div class="be-ptable__head">
+							<div><span class="be-ptable__label">{{ g.title }}</span><div class="be-ptable__desc">{{ g.description }}</div></div>
+							{% if isEditor and g.file_stage != 15 %}
+							<details class="be-ptable__upload"><summary class="be-btn">{% translate "common.upload" %}</summary>
+								<form method="post" enctype="multipart/form-data" action="{% jurl 'workflow_upload' submission.id %}" class="be-pform">
+									{% csrf_token %}<input type="hidden" name="stage" value="{{ stage }}"><input type="hidden" name="fileStage" value="{{ g.file_stage }}">
+									<label>{% translate "submission.upload.fileContents" %}<select name="genreId">{% for gen in genres %}<option value="{{ gen.id }}">{{ gen }}</option>{% endfor %}</select></label>
+									<label>{% translate "common.file" %}<input type="file" name="file" required></label>
+									<button type="submit" class="be-btn be-btn--primary">{% translate "common.upload" %}</button>
+								</form>
+							</details>
+							{% endif %}
+						</div>
+						<table class="be-table be-table--files">
+							<thead><tr><th scope="col">{% translate "common.numero" %}</th><th scope="col">{% translate "common.fileName" %}</th><th scope="col">{% translate "common.dateUploaded" %}</th><th scope="col">{% translate "common.type" %}</th><th scope="col"><span class="sr-only">{% translate "common.moreActions" %}</span></th></tr></thead>
+							<tbody>
+							{% for f in g.files %}
+								<tr><td>{{ f.id }}</td>
+									<td><a class="be-file" href="{% jurl 'file_download' f.id %}"><span class="be-file__ext">{{ f.extension|default:"file" }}</span>{{ f }}</a></td>
+									<td>{{ f.created_at|date:"Y-m-d" }}</td>
+									<td>{{ f.genre|default:"" }}</td>
+									<td class="text-right">{% if canDecide %}<form method="post" action="{% jurl 'workflow_deleteFile' submission.id f.id %}">{% csrf_token %}<input type="hidden" name="stage" value="{{ stage }}"><button class="be-btn be-btn--link be-btn--warn" type="submit" onclick="return confirm('{% translate "common.confirmDelete" %}')">{% translate "common.delete" %}</button></form>{% endif %}</td></tr>
+							{% empty %}<tr><td colspan="5" class="be-table__empty">{% translate "common.noItemsFound" %}</td></tr>{% endfor %}
+							</tbody>
+						</table>
+						{% if stage == 3 and g.file_stage == 4 and canDecide and submission.stage_id == 3 and currentRound == rounds|last %}
+						<div class="be-ptable__foot"><details><summary class="be-btn be-btn--link">{% translate "editor.submission.uploadSelectFiles" %}</summary>
+							<form method="post" action="{% jurl 'workflow_reviewFiles' submission.id %}" class="be-pform">{% csrf_token %}
+								{% for f in submission.files.all %}{% if f.file_stage == 2 or f.file_stage == 15 %}<label class="be-check"><input type="checkbox" name="fileIds" value="{{ f.id }}"> {{ f }} <span class="text-secondary">({{ f.get_file_stage_display }})</span></label>{% endif %}{% endfor %}
+								<button type="submit" class="be-btn be-btn--primary">{% translate "common.save" %}</button>
+							</form></details></div>
+						{% endif %}
+					</div>
+					{% endfor %}
+
+					{% if stage == 1 and submission.comments_for_editor %}
+					<div class="be-wf-status"><h3>{% translate "submission.submit.coverNote" %}</h3><p>{{ submission.comments_for_editor|linebreaksbr }}</p></div>
+					{% endif %}
+
+					{% if stage == 3 and currentRound and not isAuthorView %}
+					<div class="be-ptable" id="reviewers">
+						<div class="be-ptable__head">
+							<div><span class="be-ptable__label">{% translate "user.role.reviewers" %}</span></div>
+							{% if canDecide and submission.stage_id == 3 and currentRound == rounds|last %}
+							<button type="button" class="be-btn" onclick="var d=document.getElementById('addReviewer');d.hidden=!d.hidden">{% translate "editor.submission.addReviewer" %}</button>
+							{% endif %}
+						</div>
+						{% if canDecide and submission.stage_id == 3 and currentRound == rounds|last %}
+						<form id="addReviewer" hidden method="post" action="{% jurl 'workflow_addReviewer' submission.id %}" class="be-pform be-pform--panel">
+							{% csrf_token %}<input type="hidden" name="reviewRoundId" value="{{ currentRound.id }}">
+							<label>{% translate "user.role.reviewer" %}
+							<select name="reviewerId" required><option value=""></option>
+								{% for r in availableReviewers %}<option value="{{ r.id }}">{{ r.full_name }} — {{ r.affiliation|loc }} ({% translate "common.active" %}: {{ r.active_reviews }}, ✓ {{ r.completed_reviews }}){% if r.interests %} · {{ r.interests }}{% endif %}</option>{% endfor %}
+							</select></label>
+							<div class="be-pform__row">
+								<label>{% translate "reviewer.submission.responseDueDate" %}<input type="date" name="responseDueDate" value="{{ defaultResponseDue|date:'Y-m-d' }}"></label>
+								<label>{% translate "reviewer.submission.reviewDueDate" %}<input type="date" name="reviewDueDate" value="{{ defaultReviewDue|date:'Y-m-d' }}"></label>
+								<label>{% translate "editor.submissionReview.reviewType" %}<select name="reviewMethod">{% for k, l in reviewMethods %}<option value="{{ k }}"{% if k == currentJournal.default_review_mode %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+							</div>
+							<label>{% translate "editor.review.personalMessageToReviewer" %}<textarea name="personalMessage" rows="5">{% translate "reviewer.submission.reviewRequest" %}: «{{ publication.localized_title|striptags }}»</textarea></label>
+							<div><button type="submit" class="be-btn be-btn--primary">{% translate "editor.submission.addReviewer" %}</button></div>
+						</form>
+						{% endif %}
+						<table class="be-table">
+							<thead><tr><th scope="col">{% translate "user.role.reviewer" %}</th><th scope="col">{% translate "reviewerManager.reviewerStatus" %}</th><th scope="col">{% translate "common.type" %}</th><th scope="col">{% translate "grid.columns.actions" %}</th></tr></thead>
+							<tbody>
+							{% for row in reviewerRows %}{% with ra=row.ra %}
+								<tr>
+									<td><span>{{ ra.reviewer.full_name }}</span></td>
+									<td><div class="be-rstatus">{% with ind=row.ind %}{% include "backend/_indicator.html" %}{% endwith %}
+										<div class="be-rstatus__info"><span class="be-rstatus__title{% if row.negative %} is-negative{% endif %}">{{ row.title }}</span>
+										{% if row.description %}<span class="text-secondary">{{ row.description }}</span>{% endif %}
+										{% if row.recommendation %}<span class="text-secondary">{{ row.recommendation }}</span>{% endif %}</div></div></td>
+									<td>{{ row.method }}</td>
+									<td><div class="be-ractions">{% if canDecide %}
+										{% if ra.date_completed %}<button type="button" class="be-btn be-btn--compact" onclick="var d=document.getElementById('review-{{ ra.id }}');d.hidden=!d.hidden">{% translate "editor.review.readReview" %}</button>{% endif %}
+										{% if ra.date_completed and not ra.date_acknowledged %}<form method="post" action="{% jurl 'workflow_reviewerAction' submission.id ra.id 'thank' %}">{% csrf_token %}<button type="submit" class="be-btn be-btn--compact">{% translate "editor.review.thankReviewer" %}</button></form>{% endif %}
+										<details class="be-more"><summary class="be-btn be-btn--link" title="{% translate 'common.moreActions' %}">{% icon "MoreOptions" "h-5 w-5" %}<span class="sr-only">{% translate "common.moreActions" %}</span></summary>
+											<div class="be-dropdown be-dropdown--right">
+											{% if ra.date_completed %}<form method="post" action="{% jurl 'workflow_reviewerAction' submission.id ra.id 'reopen' %}">{% csrf_token %}<button type="submit">{% translate "editor.review.revertDecision" %}</button></form>{% endif %}
+											{% if not ra.cancelled and not ra.date_completed %}<form method="post" action="{% jurl 'workflow_reviewerAction' submission.id ra.id 'cancel' %}">{% csrf_token %}<button type="submit" class="is-warn">{% translate "editor.review.cancelReviewer" %}</button></form>{% endif %}
+											{% if ra.cancelled %}<form method="post" action="{% jurl 'workflow_reviewerAction' submission.id ra.id 'reinstate' %}">{% csrf_token %}<button type="submit">{% translate "editor.review.reinstateReviewer" %}</button></form>{% endif %}
+											</div></details>
+									{% endif %}</div></td>
+								</tr>
+								{% if ra.date_completed and canDecide %}
+								<tr id="review-{{ ra.id }}" hidden class="be-table__detail"><td colspan="4">
+									{% for c in ra.comments.all %}<div class="be-note"><div class="text-secondary">{% if c.viewable %}{% translate "submission.comments.canShareWithAuthor" %}{% else %}{% translate "submission.comments.cannotShareWithAuthor" %}{% endif %}</div>{{ c.comments|linebreaksbr }}</div>{% endfor %}
+									{% for f in ra.files.all %}<div class="be-note__file"><a href="{% jurl 'file_download' f.id %}">{{ f }}</a>
+										<form method="post" action="{% jurl 'workflow_toggleVisible' submission.id f.id %}" class="inline">{% csrf_token %}<button type="submit" class="be-btn be-btn--compact">{% if f.viewable %}{% translate "editor.review.hideFromAuthor" %}{% else %}{% translate "editor.review.showToAuthor" %}{% endif %}</button></form></div>{% endfor %}
+									<form method="post" action="{% jurl 'workflow_reviewerAction' submission.id ra.id 'rate' %}" class="be-pform be-pform--inline">{% csrf_token %}<span>{% translate "editor.review.rateReviewer" %}</span><select name="quality">{% for i in "12345" %}<option value="{{ i }}"{% if ra.quality|stringformat:"s" == i %} selected{% endif %}>{{ i }}</option>{% endfor %}</select><button type="submit" class="be-btn be-btn--compact">{% translate "common.save" %}</button></form>
+								</td></tr>
+								{% endif %}
+							{% endwith %}{% empty %}<tr><td colspan="4" class="be-table__empty">{% translate "common.noItemsFound" %}</td></tr>{% endfor %}
+							</tbody>
+						</table>
+					</div>
+					{% endif %}
+
+					{% if stage == 5 and stage <= submission.stage_id %}
+					<div class="be-ptable">
+						<div class="be-ptable__head"><div><span class="be-ptable__label">{% translate "submission.layout.galleys" %}</span></div>
+							<a class="be-btn" href="{{ workflowBase }}?section=publication&pub=galleys">{% translate "common.edit" %}</a></div>
+						<table class="be-table"><tbody>
+							{% for gl in galleys %}<tr><td>{{ gl.label }}</td><td>{% if gl.submission_file %}<a href="{% jurl 'file_download' gl.submission_file.id %}">{{ gl.submission_file }}</a>{% else %}{{ gl.url_remote }}{% endif %}</td></tr>
+							{% empty %}<tr><td class="be-table__empty">{% translate "common.noItemsFound" %}</td></tr>{% endfor %}
+						</tbody></table>
+					</div>
+					{% endif %}
+
+					{% if stage <= submission.stage_id %}
+					<div class="be-ptable" id="discussions">
+						<div class="be-ptable__head">
+							<div><span class="be-ptable__label">{% if stage == 3 %}{% translate "submission.queries.review" %}{% else %}{% translate "submission.queries.discussions" %}{% endif %}</span></div>
+							<button type="button" class="be-btn" onclick="var d=document.getElementById('newQuery');d.hidden=!d.hidden">{% translate "grid.action.addQuery" %}</button>
+						</div>
+						<form id="newQuery" hidden method="post" action="{% jurl 'workflow_query' submission.id %}" class="be-pform be-pform--panel">{% csrf_token %}
+							<input type="hidden" name="stage" value="{{ stage }}"><input type="hidden" name="action" value="new">
+							{% if isAuthorView %}{% for e in queryEditors %}<input type="hidden" name="participantIds" value="{{ e.id }}">{% endfor %}{% else %}
+							<fieldset><legend>{% translate "editor.submission.stageParticipants" %}</legend>
+							{% for p in participants %}{% if p.user_id != user.id %}<label class="be-check"><input type="checkbox" name="participantIds" value="{{ p.user_id }}"> {{ p.user.full_name }} ({{ p.user_group.display_name }})</label>{% endif %}{% endfor %}</fieldset>{% endif %}
+							<label>{% translate "common.subject" %}<input type="text" name="subject" required></label>
+							<label>{% translate "stageParticipants.notify.message" %}<textarea name="contents" rows="4" required></textarea></label>
+							<div><button type="submit" class="be-btn be-btn--primary">{% translate "common.add" %}</button></div>
+						</form>
+						<table class="be-table">
+							<thead><tr><th scope="col">{% translate "submission.query.subject" %}</th><th scope="col">{% translate "submission.query.from" %}</th><th scope="col">{% translate "submission.query.lastReply" %}</th><th scope="col">{% translate "submission.query.replies" %}</th><th scope="col">{% translate "submission.query.closed" %}</th></tr></thead>
+							<tbody>
+							{% for q in queries %}{% with notes=q.note_list %}
+								<tr><td><button type="button" class="be-btn be-btn--link be-btn--flush" onclick="var d=document.getElementById('query-{{ q.id }}');d.hidden=!d.hidden">{{ q.subject|default:"—" }}</button></td>
+									<td>{% with first=notes|first %}{{ first.user.username }}<br><span class="text-secondary">{{ first.date_created|date:"Y-m-d H:i" }}</span>{% endwith %}</td>
+									<td>{% with last=notes|last %}{% if notes|length > 1 %}{{ last.user.username }}<br><span class="text-secondary">{{ last.date_created|date:"Y-m-d H:i" }}</span>{% else %}-{% endif %}{% endwith %}</td>
+									<td>{{ notes|length|add:"-1" }}</td>
+									<td>{% if q.closed %}✓{% endif %}</td></tr>
+								<tr id="query-{{ q.id }}" hidden class="be-table__detail"><td colspan="5">
+									{% for n in notes %}<div class="be-note"><div class="text-secondary">{{ n.user.full_name }} · {{ n.date_created|date:"Y-m-d H:i" }}</div>{{ n.contents|strip_unsafe_html }}{% for f in n.files.all %}<div><a href="{% jurl 'file_download' f.id %}">{{ f }}</a></div>{% endfor %}</div>{% endfor %}
+									<form method="post" enctype="multipart/form-data" action="{% jurl 'workflow_query' submission.id %}" class="be-pform">{% csrf_token %}
+										<input type="hidden" name="queryId" value="{{ q.id }}"><input type="hidden" name="stage" value="{{ stage }}">
+										<textarea name="contents" rows="3" required></textarea><input type="file" name="file">
+										<div class="flex gap-x-2"><button type="submit" name="action" value="reply" class="be-btn be-btn--primary">{% translate "submission.query.addNote" %}</button>
+										{% if canDecide %}<button type="submit" name="action" value="close" formnovalidate class="be-btn">{% if q.closed %}{% translate "common.open" %}{% else %}{% translate "common.close" %}{% endif %}</button>{% endif %}</div>
+									</form>
+								</td></tr>
+							{% endwith %}{% empty %}<tr><td colspan="5" class="be-table__empty">{% translate "common.noItemsFound" %}</td></tr>{% endfor %}
+							</tbody>
+						</table>
+					</div>
+					{% endif %}
+				</div>
+
+				{% if isAuthorView %}
+				{% if canUploadRevisions %}
+				<aside class="be-wf__side">
+					<div class="be-wf__actions">
+						{# workflowConfigAuthorOJS: getActionItems -> workflow.uploadRevisions #}
+						<details class="be-decision" id="uploadRevisions"><summary class="be-btn be-btn--primary">{% translate "workflow.uploadRevisions" %}</summary>
+							<form method="post" enctype="multipart/form-data" action="{% jurl 'workflow_upload' submission.id %}" class="be-pform">{% csrf_token %}
+								<input type="hidden" name="fileStage" value="15"><input type="hidden" name="stage" value="3">
+								<label>{% translate "submission.upload.fileContents" %}<select name="genreId">{% for g in genres %}<option value="{{ g.id }}">{{ g }}</option>{% endfor %}</select></label>
+								<label>{% translate "common.file" %}<input type="file" name="file" required></label>
+								<div><button type="submit" class="be-btn be-btn--primary">{% translate "common.upload" %}</button></div>
+							</form>
+						</details>
+					</div>
+				</aside>
+				{% endif %}
+				{% else %}
+				<aside class="be-wf__side">
+					{% if decisions %}
+					<div class="be-wf__actions">
+						{% for d, label in decisions %}
+						<details class="be-decision">
+							<summary class="be-btn{% if d == 3 or d == 2 or d == 7 or d == 17 %} be-btn--primary{% elif d == 6 or d == 8 %} be-btn--warn{% endif %}">{{ label }}</summary>
+							<form method="post" action="{% jurl 'workflow_decision' submission.id d %}" class="be-pform">{% csrf_token %}
+								<label>{% translate "editor.submission.decision.notifyAuthors" %}<textarea name="message" rows="5">{% if d == 3 %}{% translate "editor.submission.decision.sendExternalReview.notifyAuthorsDescription" %}{% endif %}</textarea></label>
+								<label class="be-check"><input type="checkbox" name="skipEmail" value="1"> {% translate "editor.submissionReview.skipEmail" %}</label>
+								<div><button type="submit" class="be-btn be-btn--primary">{% translate "common.confirm" %}</button></div>
+							</form>
+						</details>
+						{% endfor %}
+					</div>
+					{% endif %}
+					<div class="be-wf__secondary">
+						<div class="be-participants" id="participants">
+							<div class="be-participants__head">
+								<h3>{% translate "editor.submission.stageParticipants" %}</h3>
+								{% if canDecide %}<button type="button" class="be-btn" onclick="var d=document.getElementById('assignParticipant');d.hidden=!d.hidden">{% translate "common.assign" %}</button>{% endif %}
+							</div>
+							{% if canDecide %}
+							<form id="assignParticipant" hidden method="post" action="{% jurl 'workflow_participant' submission.id %}" class="be-pform be-pform--panel">{% csrf_token %}<input type="hidden" name="stage" value="{{ stage }}">
+								<label>{% translate "common.role" %}<select name="userGroupId">{% for g in assignableGroups %}<option value="{{ g.id }}">{{ g.display_name }}</option>{% endfor %}</select></label>
+								<label>{% translate "user.name" %}<select name="userId">{% for u in journalUsers %}<option value="{{ u.id }}">{{ u.full_name }} ({{ u.username }})</option>{% endfor %}</select></label>
+								<label class="be-check"><input type="checkbox" name="recommendOnly" value="1"> {% translate "editor.submission.recommendOnly" %}</label>
+								<label class="be-check"><input type="checkbox" name="canChangeMetadata" value="1"> {% translate "stageParticipants.canChangeMetadata" %}</label>
+								<label>{% translate "stageParticipants.notify.message" %}<textarea name="message" rows="3"></textarea></label>
+								<div><button type="submit" class="be-btn be-btn--primary">{% translate "common.assign" %}</button></div>
+							</form>
+							{% endif %}
+							<ul>
+							{% for p in participants %}
+								<li><div class="be-participant">
+									<span class="be-avatar be-avatar--light">{{ p.user.full_name|default:p.user.username|slice:":1"|upper }}</span>
+									<div class="be-participant__info"><span class="be-participant__name">{{ p.user.full_name }}</span><span class="text-secondary">{{ p.user_group.display_name }}{% if p.recommend_only %} · {% translate "editor.submission.recommendOnly" %}{% endif %}</span></div>
+									{% if canDecide %}<details class="be-more"><summary class="be-btn be-btn--link" title="{% translate 'common.moreActions' %}">{% icon "MoreOptions" "h-5 w-5" %}<span class="sr-only">{% translate "common.moreActions" %}</span></summary>
+										<div class="be-dropdown be-dropdown--right"><form method="post" action="{% jurl 'workflow_participant' submission.id %}">{% csrf_token %}<input type="hidden" name="action" value="remove"><input type="hidden" name="stageAssignmentId" value="{{ p.id }}"><input type="hidden" name="stage" value="{{ stage }}"><button type="submit" class="is-warn">{% translate "common.remove" %}</button></form></div></details>{% endif %}
+								</div></li>
+							{% empty %}<li class="text-secondary">{% translate "common.noItemsFound" %}</li>{% endfor %}
+							</ul>
+						</div>
+					</div>
+				</aside>
+				{% endif %}
+
+			{% elif section == "publication" %}
+				<div class="be-wf__primary be-wf__primary--pub">
+					{% include "backend/_publication.html" %}
+				</div>
+
+			{% else %}
+				<div class="be-wf__primary">
+					<table class="be-table"><thead><tr><th scope="col">{% translate "common.date" %}</th><th scope="col">{% translate "common.user" %}</th><th scope="col">{% translate "common.event" %}</th></tr></thead><tbody>
+						{% for e in events %}<tr><td>{{ e.date_logged|date:"Y-m-d H:i" }}</td><td>{{ e.user.full_name|default:"—" }}</td><td>{{ e.message }}</td></tr>{% empty %}<tr><td colspan="3" class="be-table__empty">—</td></tr>{% endfor %}
+					</tbody></table>
+				</div>
+			{% endif %}
+			</div>
+		</div>
+	</div>
+</div>
+{% endblock %}

@@ -1,0 +1,25 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Local data: real journal content and personal data — never commit
+db.sqlite3
+*.sqlite3
+*.sqlite3-journal
+media/
+dumps/
+*.sql
+*.sql.gz
+
+# Build / runtime
+staticfiles/
+*.log
+
+# Secrets
+.env
+.env.*
+
+# Editors / OS
+.idea/
+.DS_Store

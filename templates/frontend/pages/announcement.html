@@ -1,0 +1,21 @@
+{% extends "frontend/layout.html" %}
+{% block page_title %}{{ announcement.title|loc }}{% endblock %}
+{% block content %}
+<div class="page page_announcement">
+	{% jurl 'announcement_index' as annUrl %}{% translate "announcement.announcements" as annTitle %}
+	<nav class="cmp_breadcrumbs" role="navigation">
+		<ol>
+			<li><a href="{% jurl 'index' %}">{% translate "common.homepageNavigationLabel" %}</a><span class="separator">{% translate "navigation.breadcrumbSeparator" %}</span></li>
+			<li><a href="{{ annUrl }}">{{ annTitle }}</a><span class="separator">{% translate "navigation.breadcrumbSeparator" %}</span></li>
+			<li class="current"><span aria-current="page">{{ announcement.title|loc }}</span></li>
+		</ol>
+	</nav>
+	<article class="obj_announcement_full">
+		<h1>{{ announcement.title|loc }}</h1>
+		<div class="date">{{ announcement.date_posted|date_short }}</div>
+		<div class="description">
+			{% if announcement.description|loc %}{{ announcement.description|loc|strip_unsafe_html }}{% else %}{{ announcement.description_short|loc|strip_unsafe_html }}{% endif %}
+		</div>
+	</article><!-- .obj_announcement_full -->
+</div><!-- .page -->
+{% endblock %}

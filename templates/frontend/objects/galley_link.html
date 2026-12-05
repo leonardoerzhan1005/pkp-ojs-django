@@ -1,0 +1,7 @@
+{# Port of templates/frontend/objects/galley_link.tpl #}
+<a class="{% if isSupplementary %}obj_galley_link_supplementary{% else %}obj_galley_link{% endif %} {% if galley.is_pdf %}pdf{% else %}file{% endif %}{% if restricted %} restricted{% endif %}" href="{% if parentIssue %}{% jurl 'issue_view' parentIssue.best_id galley.best_id %}{% else %}{% jurl 'article_view' article.best_id galley.best_id %}{% endif %}"{% if not parentIssue %} id="article-{{ article.id }}-galley-{{ galley.id }}"{% endif %}{% if labelledBy %} aria-labelledby="{{ labelledBy }}"{% endif %}>
+	{% if restricted %}
+		<span class="pkp_screen_reader">{% translate "reader.subscriptionAccess" %}</span>
+	{% endif %}
+	{{ galley.label }}
+</a>

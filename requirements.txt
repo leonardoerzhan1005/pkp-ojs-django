@@ -1,0 +1,5 @@
+Django==6.1.4
+pillow==13.0.0
+polib==1.2.0
+pycountry==26.2.16
+bcrypt==5.1.0

@@ -1,0 +1,297 @@
+{# Port of templates/frontend/objects/article_details.tpl #}
+<article class="obj_article_details">
+
+	{% if publication.status != 3 %}
+	<div class="cmp_notification notice">
+		{% jurl 'workflow_index' article.id as submissionUrl %}
+		{% translate "submission.viewingPreview" url=submissionUrl %}
+	</div>
+	{% elif currentPublication.id != publication.id %}
+		<div class="cmp_notification notice">
+			{% jurl 'article_view' article.best_id as latestVersionUrl %}
+			{% translate "submission.outdatedVersion" datePublished=publication.date_published|date_short urlRecentVersion=latestVersionUrl %}
+		</div>
+	{% endif %}
+
+	<h1 class="page_title">
+		{{ publication.localized_title|strip_unsafe_html }}
+	</h1>
+
+	{% with sub=publication.subtitle|loc %}{% if sub %}
+		<h2 class="subtitle">
+			{{ sub|strip_unsafe_html }}
+		</h2>
+	{% endif %}{% endwith %}
+
+	<div class="row">
+		<div class="main_entry">
+
+			{% if authors %}
+				<section class="item authors">
+					<h2 class="pkp_screen_reader">{% translate "article.authors" %}</h2>
+					<ul class="authors">
+					{% for author in authors %}
+						<li>
+							<span class="name">
+								{{ author.full_name }}
+							</span>
+							{% if author.affiliations %}
+								<span class="affiliation">
+									{% for aff in author.affiliations %}{% if not forloop.first %}{% translate "common.commaListSeparator" %}{% endif %}<span>{{ aff }}</span>{% endfor %}
+								</span>
+							{% endif %}
+							{% if author.user_group and author.user_group.show_title %}
+								<span class="userGroup">
+									{{ author.user_group.display_name }}
+								</span>
+							{% endif %}
+							{% if author.orcid %}
+								<span class="orcid">
+									<a href="{{ author.orcid }}" target="_blank">
+										{{ author.orcid_display }}
+									</a>
+								</span>
+							{% endif %}
+						</li>
+					{% endfor %}
+					</ul>
+				</section>
+			{% endif %}
+
+			{% if publication.doi %}
+				<section class="item doi">
+					<h2 class="label">
+						{% translate "doi.readerDisplayName" as translatedDOI %}
+						{% translate "semicolon" label=translatedDOI %}
+					</h2>
+					<span class="value">
+						<a href="{{ publication.doi_url }}">
+							{{ publication.doi_url }}
+						</a>
+					</span>
+				</section>
+			{% endif %}
+
+			{% if keywords %}
+			<section class="item keywords">
+				<h2 class="label">
+					{% translate "article.subject" as translatedKeywords %}
+					{% translate "semicolon" label=translatedKeywords %}
+				</h2>
+				<span class="value">
+					{% for keyword in keywords %}{{ keyword }}{% if not forloop.last %}{% translate "common.commaListSeparator" %}{% endif %}{% endfor %}
+				</span>
+			</section>
+			{% endif %}
+
+			{% with abstract=publication.abstract|loc %}{% if abstract %}
+				<section class="item abstract">
+					<h2 class="label">{% translate "article.abstract" %}</h2>
+					{{ abstract|strip_unsafe_html }}
+				</section>
+			{% endif %}{% endwith %}
+
+			{% if biographies %}
+				<section class="item author_bios">
+					<h2 class="label">
+						{% if biographies|length > 1 %}
+							{% translate "submission.authorBiographies" %}
+						{% else %}
+							{% translate "submission.authorBiography" %}
+						{% endif %}
+					</h2>
+					<ul class="authors">
+					{% for author in biographies %}
+						<li class="sub_item">
+							<div class="label">
+								{% if author.affiliation|loc %}
+									{% translate "submission.authorWithAffiliation" name=author.full_name affiliation=author.affiliation|loc %}
+								{% else %}
+									{{ author.full_name }}
+								{% endif %}
+							</div>
+							<div class="value">
+								{{ author.biography|loc|strip_unsafe_html }}
+							</div>
+						</li>
+					{% endfor %}
+					</ul>
+				</section>
+			{% endif %}
+
+			{% if publication.citations %}
+				<section class="item references">
+					<h2 class="label">
+						{% translate "submission.citations" %}
+					</h2>
+					<div class="value">
+						{% for citation in publication.citations %}
+							<p>{{ citation|urlize }}</p>
+						{% endfor %}
+					</div>
+				</section>
+			{% endif %}
+
+		</div><!-- .main_entry -->
+
+		<div class="entry_details">
+
+			{% if publication.cover_image or issue.cover_image %}
+				<div class="item cover_image">
+					<div class="sub_item">
+						{% if publication.cover_image %}
+							<img src="{{ publication.cover_image_url }}" alt="{{ publication.cover_image_alt_text|loc }}">
+						{% else %}
+							<a href="{% jurl 'issue_view' issue.best_id %}">
+								<img src="{{ issue.cover_image_url }}" alt="{{ issue.cover_image_alt_text|loc }}">
+							</a>
+						{% endif %}
+					</div>
+				</div>
+			{% endif %}
+
+			{% if primaryGalleys %}
+				<div class="item galleys">
+					<h2 class="pkp_screen_reader">
+						{% translate "submission.downloads" %}
+					</h2>
+					<ul class="value galleys_links">
+						{% for galley in primaryGalleys %}
+							<li>
+								{% include "frontend/objects/galley_link.html" with parentIssue=None restricted=restricted %}
+							</li>
+						{% endfor %}
+					</ul>
+				</div>
+			{% endif %}
+			{% if supplementaryGalleys %}
+				<div class="item galleys">
+					<h3 class="pkp_screen_reader">
+						{% translate "submission.additionalFiles" %}
+					</h3>
+					<ul class="value supplementary_galleys_links">
+						{% for galley in supplementaryGalleys %}
+							<li>
+								{% include "frontend/objects/galley_link.html" with parentIssue=None isSupplementary=1 restricted=restricted %}
+							</li>
+						{% endfor %}
+					</ul>
+				</div>
+			{% endif %}
+
+			{% if publication.date_published %}
+			<div class="item published">
+				<section class="sub_item">
+					<h2 class="label">
+						{% translate "submissions.published" %}
+					</h2>
+					<div class="value">
+						{% if firstPublication.id == publication.id %}
+							<span>{{ firstPublication.date_published|date_short }}</span>
+						{% else %}
+							<span>{% translate "submission.updatedOn" datePublished=firstPublication.date_published|date_short dateUpdated=publication.date_published|date_short %}</span>
+						{% endif %}
+					</div>
+				</section>
+				{% if publishedPublications|length > 1 %}
+					<section class="sub_item versions">
+						<h2 class="label">
+							{% translate "submission.versions" %}
+						</h2>
+						<ul class="value">
+							{% for iPublication in publishedPublications %}
+								<li>
+									{% if iPublication.id == publication.id %}
+										{% translate "submission.versionIdentity" datePublished=iPublication.date_published|date_short version=iPublication.version %}
+									{% elif iPublication.id == currentPublication.id %}
+										<a href="{% jurl 'article_view' article.best_id %}">{% translate "submission.versionIdentity" datePublished=iPublication.date_published|date_short version=iPublication.version %}</a>
+									{% else %}
+										<a href="{% jurl 'article_version' article.best_id iPublication.id %}">{% translate "submission.versionIdentity" datePublished=iPublication.date_published|date_short version=iPublication.version %}</a>
+									{% endif %}
+								</li>
+							{% endfor %}
+						</ul>
+					</section>
+				{% endif %}
+			</div>
+			{% endif %}
+
+			{% with da=publication.data_availability|loc %}{% if da %}
+				<section class="item dataAvailability" id="data-availability-statement">
+					<h2 class="label">{% translate "submission.dataAvailability" %}</h2>
+					{{ da|strip_unsafe_html }}
+				</section>
+			{% endif %}{% endwith %}
+
+			{% if issue or section or categories %}
+				<div class="item issue">
+					{% if issue %}
+						<section class="sub_item">
+							<h2 class="label">
+								{% translate "issue.issue" %}
+							</h2>
+							<div class="value">
+								<a class="title" href="{% jurl 'issue_view' issue.best_id %}">
+									{{ issue.identification }}
+								</a>
+							</div>
+						</section>
+					{% endif %}
+
+					{% if section %}
+						<section class="sub_item">
+							<h2 class="label">
+								{% translate "section.section" %}
+							</h2>
+							<div class="value">
+								{{ section.title|loc }}
+							</div>
+						</section>
+					{% endif %}
+
+					{% if categories %}
+						<section class="sub_item">
+							<h2 class="label">
+								{% translate "category.category" %}
+							</h2>
+							<div class="value">
+								<ul class="categories">
+									{% for category in categories %}
+										<li><a href="{% jurl 'catalog_category' category.path %}">{{ category.title|loc }}</a></li>
+									{% endfor %}
+								</ul>
+							</div>
+						</section>
+					{% endif %}
+				</div>
+			{% endif %}
+
+			{% if currentJournal.license_terms|loc or publication.license_url %}
+				<div class="item copyright">
+					<h2 class="label">
+						{% translate "submission.license" %}
+					</h2>
+					{% if publication.license_url %}
+						{% if ccLicenseBadge %}
+							{% if publication.copyright_holder|loc %}
+								<p>{% translate "submission.copyrightStatement" copyrightHolder=publication.copyright_holder|loc copyrightYear=publication.copyright_year %}</p>
+							{% endif %}
+							{{ ccLicenseBadge|safe }}
+						{% else %}
+							<a href="{{ publication.license_url }}" class="copyright">
+								{% if publication.copyright_holder|loc %}
+									{% translate "submission.copyrightStatement" copyrightHolder=publication.copyright_holder|loc copyrightYear=publication.copyright_year %}
+								{% else %}
+									{% translate "submission.license" %}
+								{% endif %}
+							</a>
+						{% endif %}
+					{% endif %}
+					{{ currentJournal.license_terms|loc|strip_unsafe_html }}
+				</div>
+			{% endif %}
+
+		</div><!-- .entry_details -->
+	</div><!-- .row -->
+
+</article>

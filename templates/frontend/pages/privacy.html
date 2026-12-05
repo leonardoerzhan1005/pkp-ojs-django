@@ -1,0 +1,9 @@
+{% extends "frontend/layout.html" %}
+{% block page_title %}{% translate "manager.setup.privacyStatement" %}{% endblock %}
+{% block content %}
+<div class="page page_privacy">
+	{% include "frontend/components/breadcrumbs.html" with currentTitleKey="manager.setup.privacyStatement" %}
+	<h1>{% translate "manager.setup.privacyStatement" %}</h1>
+	{{ privacyStatement|strip_unsafe_html }}
+</div><!-- .page -->
+{% endblock %}

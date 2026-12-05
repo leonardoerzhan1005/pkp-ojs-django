@@ -1,0 +1,29 @@
+<nav class="cmp_breadcrumbs" role="navigation" aria-label="{% translate 'navigation.breadcrumbLabel' %}">
+	<ol>
+		<li>
+			<a href="{% jurl 'index' %}">
+				{% translate "common.homepageNavigationLabel" %}
+			</a>
+			<span class="separator">{% translate "navigation.breadcrumbSeparator" %}</span>
+		</li>
+		<li>
+			<a href="{% jurl 'issue_archive' %}">
+				{% translate "navigation.archives" %}
+			</a>
+			<span class="separator">{% translate "navigation.breadcrumbSeparator" %}</span>
+		</li>
+		{% if breadcrumbIssue %}
+			<li>
+				<a href="{% jurl 'issue_view' breadcrumbIssue.best_id %}">
+					{{ breadcrumbIssue.identification }}
+				</a>
+				<span class="separator">{% translate "navigation.breadcrumbSeparator" %}</span>
+			</li>
+		{% endif %}
+		<li class="current" aria-current="page">
+			<span aria-current="page">
+				{% if currentTitleKey %}{% translate currentTitleKey %}{% else %}{{ currentTitle }}{% endif %}
+			</span>
+		</li>
+	</ol>
+</nav>

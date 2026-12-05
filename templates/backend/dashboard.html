@@ -1,0 +1,106 @@
+{% extends "backend/base.html" %}{% load backend_ui %}
+{% block page_title %}{{ currentView.name }}{% endblock %}
+{% block main %}
+{# Port of DashboardPage.vue: title with count, Filters + search, DashboardTable, pagination #}
+<div class="be-dash">
+	<h1>{{ currentView.name }} ({{ page_obj.paginator.count }})</h1>
+
+	{% if notifications %}
+	<details class="be_panel" id="notifications">
+		<summary>{% translate "notification.notifications" %} ({{ notifications|length }})</summary>
+		<div class="be_body">
+			<ul>{% for n in notifications %}<li>{% if n.url %}<a href="{{ n.url }}">{{ n.message }}</a>{% else %}{{ n.message }}{% endif %} <span class="be_muted">{{ n.date_created|date:"Y-m-d H:i" }}</span></li>{% endfor %}</ul>
+			<form method="post" action="{% jurl 'dashboard_notificationsRead' %}" class="be_actions">{% csrf_token %}<button type="submit">{% translate "notification.markAllRead" %}</button></form>
+		</div>
+	</details>
+	{% endif %}
+
+	{% if isReviewerPage %}
+	<div class="mt-4">
+		<table class="be-table">
+			<thead><tr><th scope="col">{% translate "common.id" %}</th><th scope="col">{% translate "navigation.submissions" %}</th><th scope="col">{% translate "stats.editorialActivity" %}</th><th scope="col">{% translate "admin.jobs.list.actions" %}</th></tr></thead>
+			<tbody>
+			{% for row in rows %}{% with ra=row.ra %}
+				<tr>
+					<td>{{ ra.submission_id }}</td>
+					<th scope="row" class="be-table__title">{% if ra.review_method == 3 %}<b>{{ ra.submission.current_publication.short_author_string }}</b> — {% endif %}{{ ra.submission.current_publication.localized_title|strip_unsafe_html }}</th>
+					<td><div class="be-inds">{% for ind in row.indicator %}{% include "backend/_indicator.html" %}{% endfor %} <span>{{ row.activity }}</span></div></td>
+					<td><a class="be-btn be-btn--link" href="{% jurl 'reviewer_submission' ra.id %}">{% translate "common.view" %}</a></td>
+				</tr>
+			{% endwith %}{% empty %}
+				<tr><td colspan="4" class="p-5">{% translate "common.noItemsFound" %}</td></tr>
+			{% endfor %}
+			</tbody>
+		</table>
+		{% include "backend/_table_footer.html" %}
+	</div>
+	{% else %}
+	<form method="get" id="dashboardControls">
+		<input type="hidden" name="currentViewId" value="{{ currentView.id }}">
+		<input type="hidden" name="sortColumn" value="{{ sortColumn }}"><input type="hidden" name="sortDirection" value="{{ sortDirection }}">
+		<div class="mt-2"><div class="flex justify-between">
+			<div class="flex flex-row items-center gap-x-3">
+				{% if isEditorialPage %}<button type="button" class="be-btn" onclick="var f=document.getElementById('dashboardFilters');f.hidden=!f.hidden">{% translate "common.filter" %}</button>{% endif %}
+			</div>
+			<div class="flex flex-row items-center gap-x-3">
+				<label class="be-search"><span class="sr-only">{% translate "editor.submission.search" %}</span>
+					<input type="search" name="searchPhrase" value="{{ searchPhrase }}" placeholder="{% translate 'editor.submission.search' %}">
+					<span class="be-search__icon">{% icon "Search" %}</span></label>
+			</div>
+		</div></div>
+		{% if isEditorialPage %}
+		<div id="dashboardFilters" class="be-filters"{% if not filtersActive %} hidden{% endif %}>
+			{% if options.sections %}<fieldset><legend>{% translate "section.section" %}</legend>
+				{% for sec in options.sections %}<label><input type="checkbox" name="sectionIds" value="{{ sec.id }}"{% if sec.id|stringformat:"s" in selected.sectionIds %} checked{% endif %}> {{ sec|loc:"title" }}</label>{% endfor %}</fieldset>{% endif %}
+			<fieldset><legend>{% translate "issue.issues" %}</legend>
+				<select name="issueIds" multiple size="6">{% for i in options.issues %}<option value="{{ i.id }}"{% if i.id|stringformat:"s" in selected.issueIds %} selected{% endif %}>{{ i.identification }}</option>{% endfor %}</select></fieldset>
+			<fieldset><legend>{% translate "editor.submissions.assignedTo" %}</legend>
+				<select name="assignedTo" multiple size="6">{% for u in options.editors %}<option value="{{ u.id }}"{% if u.id|stringformat:"s" in selected.assignedTo %} selected{% endif %}>{{ u.full_name }}</option>{% endfor %}</select></fieldset>
+			<fieldset><legend>{% translate "submission.list.daysSinceLastActivity" %}</legend>
+				<input type="number" name="daysInactive" min="0" max="180" value="{{ daysInactive }}"></fieldset>
+			<div class="be-filters__actions"><button type="submit" class="be-btn be-btn--primary">{% translate "common.filter" %}</button>
+				<a class="be-btn" href="?currentViewId={{ currentView.id }}">{% translate "common.clearSearch" %}</a></div>
+		</div>
+		{% endif %}
+	</form>
+
+	<div class="mt-4">
+		<table class="be-table" aria-label="{{ currentView.name }}">
+			<thead><tr>
+				<th scope="col"><a class="be-table__sort" href="?{{ query }}&sortColumn=id&sortDirection={% if sortColumn == 'id' and sortDirection == 'desc' %}asc{% else %}desc{% endif %}">{% translate "common.id" %}{% icon "Sort" %}</a></th>
+				<th scope="col">{% translate "navigation.submissions" %}</th>
+				<th scope="col">{% translate "workflow.stage" %}</th>
+				{% if isEditorialPage %}<th scope="col"><a class="be-table__sort" href="?{{ query }}&sortColumn=lastActivity&sortDirection={% if sortColumn == 'lastActivity' and sortDirection == 'desc' %}asc{% else %}desc{% endif %}">{% translate "editor.submission.days" %}{% icon "Sort" %}</a></th>{% endif %}
+				<th scope="col">{% translate "stats.editorialActivity" %}</th>
+				<th scope="col">{% translate "admin.jobs.list.actions" %}</th>
+			</tr></thead>
+			<tbody>
+			{% for row in rows %}{% with s=row.s pub=row.pub %}
+				<tr>
+					<td>{{ s.id }}</td>
+					<th scope="row" id="submission-title-{{ s.id }}" class="be-table__title"><b>{{ pub.short_author_string }}</b>{% if pub.short_author_string %} — {% endif %}<span>{{ pub.localized_title|strip_unsafe_html }}</span></th>
+					<td><span class="be-stage"><span class="be-stage__dot be-stage--{{ row.stage_key }}" aria-hidden="true"></span><span class="be-stage__label">{{ row.stage_label }}</span></span></td>
+					{% if isEditorialPage %}<td>{{ row.days|default_if_none:"" }}</td>{% endif %}
+					<td>
+						{% for a in row.activity %}
+							{% if a.type == "reviews" %}
+								{% if a.items %}<div class="be-inds">{% for ind in a.items %}{% include "backend/_indicator.html" %}{% endfor %}</div>{% endif %}
+							{% elif a.action_label %}
+								<a class="be-btn be-btn--compact" href="{{ a.url }}">{{ a.action_label }}</a>
+							{% else %}
+								<div>{{ a.text }}</div>
+							{% endif %}
+						{% endfor %}
+					</td>
+					<td>{% if row.view_url %}<a class="be-btn be-btn--link" href="{{ row.view_url }}" aria-describedby="submission-title-{{ s.id }}">{% translate "common.view" %}</a>{% endif %}</td>
+				</tr>
+			{% endwith %}{% empty %}
+				<tr><td colspan="6" class="p-5">{% translate "common.noItemsFound" %}</td></tr>
+			{% endfor %}
+			</tbody>
+		</table>
+		{% include "backend/_table_footer.html" %}
+	</div>
+	{% endif %}
+</div>
+{% endblock %}

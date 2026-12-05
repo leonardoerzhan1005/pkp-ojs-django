@@ -1,0 +1,27 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "notification.markAllRead"
+msgstr "Отметить все как прочитанные"
+
+msgid "submission.shortAuthor.etAl"
+msgstr "и др."
+
+msgid "editor.submission.recommendOnly"
+msgstr "Только рекомендация"
+
+msgid "reviewer.submission.reviewRequest"
+msgstr "Запрос на рецензирование"
+
+msgid "submission.queries.discussions"
+msgstr "Обсуждения"
+
+msgid "editor.review.showToAuthor"
+msgstr "Показать автору"
+
+msgid "editor.review.hideFromAuthor"
+msgstr "Скрыть от автора"
+
+msgid "submission.dashboard.view.deleted"
+msgstr "Удалённые"

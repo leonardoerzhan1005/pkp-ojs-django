@@ -1,0 +1,16 @@
+<nav class="cmp_skip_to_content" aria-label="{% translate 'navigation.skip.description' %}">
+	<a href="#pkp_content_main">{% translate "navigation.skip.main" %}</a>
+	<a href="#siteNav">{% translate "navigation.skip.nav" %}</a>
+	{% if requestedPage == "index" %}
+		{% if currentJournal.show_description_on_index %}
+			<a href="#homepageAbout">{% translate "navigation.skip.about" %}</a>
+		{% endif %}
+		{% if announcements %}
+			<a href="#homepageAnnouncements">{% translate "navigation.skip.announcements" %}</a>
+		{% endif %}
+		{% if issue %}
+			<a href="#homepageIssue">{% translate "navigation.skip.issue" %}</a>
+		{% endif %}
+	{% endif %}
+	<a href="#pkp_content_footer">{% translate "navigation.skip.footer" %}</a>
+</nav>

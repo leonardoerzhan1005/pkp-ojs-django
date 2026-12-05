@@ -1,0 +1,72 @@
+{% extends "frontend/layout.html" %}
+{# Port of lib/pkp/templates/frontend/pages/userLogin.tpl #}
+{% block page_title %}{% translate "user.login" %}{% endblock %}
+{% block content %}
+<div class="page page_login">
+	{% include "frontend/components/breadcrumbs.html" with currentTitleKey="user.login" %}
+	<h1>
+		{% translate "user.login" %}
+	</h1>
+
+	<p>
+		{% translate "common.requiredField" %}
+	</p>
+	{% if loginMessage %}<p>{% translate loginMessage %}</p>{% endif %}
+
+	<form class="cmp_form cmp_form login" id="login" method="post" action="" role="form">
+		{% csrf_token %}
+		{% if error %}
+			<div class="pkp_form_error">
+				{% translate error %}
+			</div>
+		{% endif %}
+
+		<input type="hidden" name="source" value="{{ source }}" />
+
+		<fieldset class="fields">
+			<legend class="pkp_screen_reader">{% translate "user.login" %}</legend>
+			<div class="username">
+				<label>
+					<span class="label">
+						{% translate "user.usernameOrEmail" %}
+						<span class="required" aria-hidden="true">*</span>
+						<span class="pkp_screen_reader">{% translate "common.required" %}</span>
+					</span>
+					<input type="text" name="username" id="username" value="{{ username }}" required aria-required="true" autocomplete="username">
+				</label>
+			</div>
+			<div class="password">
+				<label>
+					<span class="label">
+						{% translate "user.password" %}
+						<span class="required" aria-hidden="true">*</span>
+						<span class="pkp_screen_reader">{% translate "common.required" %}</span>
+					</span>
+					<input type="password" name="password" id="password" value="" password="true" maxlength="32" required aria-required="true" autocomplete="current-password">
+					<a href="{% if currentJournal %}{% jurl 'login_lostPassword' %}{% else %}{% url 'login_lostPassword' %}{% endif %}">
+						{% translate "user.login.forgotPassword" %}
+					</a>
+				</label>
+			</div>
+			<div class="remember checkbox">
+				<label>
+					<input type="checkbox" name="remember" id="remember" value="1" checked>
+					<span class="label">
+						{% translate "user.login.rememberUsernameAndPassword" %}
+					</span>
+				</label>
+			</div>
+			<div class="buttons">
+				<button class="submit" type="submit">
+					{% translate "user.login" %}
+				</button>
+				{% if not currentJournal.disable_user_reg %}
+					<a href="{% if currentJournal %}{% jurl 'user_register' %}{% else %}{% url 'user_register' %}{% endif %}{% if source %}?source={{ source|urlencode }}{% endif %}" class="register">
+						{% translate "user.login.registerNewAccount" %}
+					</a>
+				{% endif %}
+			</div>
+		</fieldset>
+	</form>
+</div><!-- .page -->
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "backend/base.html" %}
+{% block page_title %}{% translate "editor.navigation.issues" %}{% endblock %}
+{% block main %}
+{# Port of templates/manageIssues/issues.tpl: <tabs> with FutureIssueGrid and BackIssueGrid #}
+<div class="app__page be-page">
+	<h1 class="app__pageHeading">{% translate "editor.navigation.issues" %}</h1>
+	<div class="pkpTabs" id="issueTabs">
+		<div class="pkpTabs__buttons" role="tablist">
+			<button type="button" id="future-button" class="pkpTabs__button" role="tab" aria-controls="future" aria-selected="true">{% translate "editor.navigation.futureIssues" %}</button>
+			<button type="button" id="back-button" class="pkpTabs__button" role="tab" aria-controls="back" aria-selected="false">{% translate "editor.navigation.issueArchive" %}</button>
+		</div>
+		<div id="future" class="pkpTab" role="tabpanel" aria-labelledby="future-button">
+			{% translate "editor.issues.futureIssues" as gridTitle %}
+			{% include "backend/_issue_table.html" with issues=future gridTitle=gridTitle showPublished=False showAdd=True gridId="future" %}
+		</div>
+		<div id="back" class="pkpTab" role="tabpanel" aria-labelledby="back-button" hidden>
+			{% translate "editor.issues.backIssues" as gridTitle %}
+			{% include "backend/_issue_table.html" with issues=back gridTitle=gridTitle showPublished=True showAdd=False gridId="back" %}
+		</div>
+	</div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+(function () {
+	// Tabs.vue with :track-history="true": the selected tab is kept in the URL hash
+	var tabs = document.querySelectorAll('#issueTabs .pkpTabs__button');
+	function select(id) {
+		tabs.forEach(function (b) {
+			var on = b.getAttribute('aria-controls') === id;
+			b.setAttribute('aria-selected', on);
+			b.tabIndex = on ? 0 : -1;
+			document.getElementById(b.getAttribute('aria-controls')).hidden = !on;
+		});
+	}
+	tabs.forEach(function (b) {
+		b.addEventListener('click', function () { var id = b.getAttribute('aria-controls'); history.replaceState(null, '', '#' + id); select(id); });
+	});
+	select(location.hash === '#back' ? 'back' : 'future');
+	// gridRow.tpl: .show_extras toggles the row_controls line
+	document.querySelectorAll('.pkp_controllers_grid .show_extras').forEach(function (a) {
+		a.addEventListener('click', function (e) {
+			e.preventDefault();
+			var row = a.closest('tr'), ctl = row.nextElementSibling;
+			a.classList.toggle('dropdown');
+			row.classList.toggle('in_progress');
+			ctl.style.display = ctl.style.display === 'table-row' ? '' : 'table-row';
+		});
+	});
+})();
+</script>
+{% endblock %}

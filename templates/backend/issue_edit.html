@@ -1,0 +1,59 @@
+{% extends "backend/base.html" %}
+{% block page_title %}{% if issue.pk %}{{ issue.identification }}{% else %}{% translate "grid.action.addIssue" %}{% endif %}{% endblock %}
+{% block crumbs %}<li><a href="{% jurl 'manageIssues_index' %}">{% translate "editor.navigation.issues" %}</a><span class="separator">{% translate "navigation.breadcrumbSeparator" %}</span></li><li class="current"><span>{% if issue.pk %}{{ issue.identification }}{% else %}{% translate "grid.action.addIssue" %}{% endif %}</span></li>{% endblock %}
+{% block backend %}
+<h1>{% if issue.pk %}{{ issue.identification }}{% else %}{% translate "grid.action.addIssue" %}{% endif %}</h1>
+<div class="be_grid">
+<div>
+	{% if issue.pk %}
+	<form method="post" class="be_form be_panel">{% csrf_token %}<input type="hidden" name="action" value="order">
+		<h3>{% translate "issue.toc" %}</h3><div class="be_body">
+		<table class="be_table"><thead><tr><th>{% translate "editor.issues.order" %}</th><th>{% translate "section.section" %}</th><th>{% translate "common.title" %}</th><th>{% translate "common.status" %}</th></tr></thead><tbody>
+		{% for p in articles %}<tr><td style="width:6em"><input type="number" name="seq_{{ p.id }}" value="{{ p.seq }}"></td><td>{{ p.section.title|loc }}</td><td><a href="{% jurl 'workflow_index' p.submission_id %}?section=publication">{{ p.localized_title }}</a> <span class="be_muted">{{ p.author_string }}</span></td><td>{% if p.status == 3 %}<span class="be_badge published">✓</span>{% else %}<span class="be_badge scheduled">{% translate "publication.status.scheduled" %}</span>{% endif %}</td></tr>
+		{% empty %}<tr><td colspan="4">{% translate "common.noItemsFound" %}</td></tr>{% endfor %}
+		</tbody></table>
+		{% if articles %}<button type="submit">{% translate "common.save" %}</button>{% endif %}
+	</div></form>
+
+	<div class="be_panel"><h3>{% translate "issue.fullIssue" %} ({% translate "editor.issues.galleys" %})</h3><div class="be_body">
+		<ul>{% for g in issue.galleys.all %}<li><a href="{{ g.file.url }}">{{ g.label }}</a> <form method="post" class="be_actions" style="display:inline">{% csrf_token %}<input type="hidden" name="action" value="deleteGalley"><input type="hidden" name="galleyId" value="{{ g.id }}"><button class="danger" type="submit">✕</button></form></li>{% empty %}<li>—</li>{% endfor %}</ul>
+		<form method="post" enctype="multipart/form-data" class="be_form" style="display:flex;gap:.5em;align-items:end">{% csrf_token %}<input type="hidden" name="action" value="addGalley">
+			<div><label>{% translate "submission.layout.galleyLabel" %}</label><input type="text" name="label" value="PDF"></div>
+			<div><label>{% translate "common.file" %}</label><input type="file" name="file" required></div>
+			<div><button type="submit">{% translate "common.upload" %}</button></div>
+		</form>
+	</div></div>
+	{% endif %}
+</div>
+<aside>
+<form method="post" enctype="multipart/form-data" class="be_form be_panel">{% csrf_token %}
+	<h3>{% translate "editor.issues.identification" %}</h3><div class="be_body">
+	<div class="row2">
+		<div><label>{% translate "issue.volume" %}</label><input type="number" name="volume" value="{{ issue.volume|default_if_none:'' }}"></div>
+		<div><label>{% translate "issue.number" %}</label><input type="text" name="number" value="{{ issue.number }}"></div>
+		<div><label>{% translate "issue.year" %}</label><input type="number" name="year" value="{{ issue.year|default_if_none:'' }}"></div>
+		<div><label>{% translate "publication.urlPath" %}</label><input type="text" name="urlPath" value="{{ issue.url_path }}"></div>
+	</div>
+	<div class="inline">
+		<label><input type="checkbox" name="showVolume" value="1"{% if issue.show_volume %} checked{% endif %}> {% translate "issue.volume" %}</label>
+		<label><input type="checkbox" name="showNumber" value="1"{% if issue.show_number %} checked{% endif %}> {% translate "issue.number" %}</label>
+		<label><input type="checkbox" name="showYear" value="1"{% if issue.show_year %} checked{% endif %}> {% translate "issue.year" %}</label>
+		<label><input type="checkbox" name="showTitle" value="1"{% if issue.show_title %} checked{% endif %}> {% translate "issue.title" %}</label>
+	</div>
+	<label>{% translate "issue.title" %}</label><input type="text" name="title" value="{{ issue.title|loc }}">
+	<label>{% translate "common.description" %}</label><textarea name="description" rows="5">{{ issue.description|loc }}</textarea>
+	{% if currentJournal.enable_dois %}<label>DOI</label><input type="text" name="doi" value="{{ issue.doi }}">{% endif %}
+	<label>{% translate "editor.issues.coverPage" %}</label><input type="file" name="coverImage" accept="image/*">
+	{% if issue.cover_image %}<img src="{{ issue.cover_image_url }}" style="max-width:100%;margin-top:.5em">{% endif %}
+	<p><button type="submit" class="primary">{% translate "common.save" %}</button></p>
+</div></form>
+{% if issue.pk %}
+<div class="be_panel"><div class="be_body be_actions">
+	{% if not issue.published %}<form method="post" action="{% jurl 'manageIssues_action' issue.id 'publish' %}">{% csrf_token %}<button type="submit" class="primary">{% translate "editor.issues.publishIssue" %}</button></form>
+	{% else %}<form method="post" action="{% jurl 'manageIssues_action' issue.id 'unpublish' %}">{% csrf_token %}<button type="submit" class="danger">{% translate "editor.issues.unpublishIssue" %}</button></form>{% endif %}
+	<a class="be_btn" href="{% jurl 'issue_view' issue.best_id %}">{% translate "common.preview" %}</a>
+</div></div>
+{% endif %}
+</aside>
+</div>
+{% endblock %}

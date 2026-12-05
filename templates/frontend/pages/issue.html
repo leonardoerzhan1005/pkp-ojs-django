@@ -1,0 +1,20 @@
+{% extends "frontend/layout.html" %}
+{# Port of templates/frontend/pages/issue.tpl #}
+{% block page_title %}{% if issue %}{{ issue.identification }}{% else %}{% translate "current.noCurrentIssue" %}{% endif %}{% endblock %}
+{% block content %}
+<div class="page page_issue">
+	{% if not issue %}
+		{% include "frontend/components/breadcrumbs_issue.html" with currentTitleKey="current.noCurrentIssue" %}
+		<h1>
+			{% translate "current.noCurrentIssue" %}
+		</h1>
+		{% include "frontend/components/notification.html" with type="warning" messageKey="current.noCurrentIssueDesc" %}
+	{% else %}
+		{% include "frontend/components/breadcrumbs_issue.html" with currentTitle=issue.identification %}
+		<h1>
+			{{ issue.identification }}
+		</h1>
+		{% include "frontend/objects/issue_toc.html" with heading="h2" articleHeading="h3" %}
+	{% endif %}
+</div>
+{% endblock %}

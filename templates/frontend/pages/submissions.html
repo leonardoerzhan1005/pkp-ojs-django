@@ -1,0 +1,64 @@
+{% extends "frontend/layout.html" %}
+{# Port of lib/pkp/templates/frontend/pages/submissions.tpl #}
+{% block page_title %}{% translate "about.submissions" %}{% endblock %}
+{% block content %}
+<div class="page page_submissions">
+	{% include "frontend/components/breadcrumbs.html" with currentTitleKey="about.submissions" %}
+	<h1>
+		{% translate "about.submissions" %}
+	</h1>
+
+	<div class="cmp_notification">
+		{% if not sections %}
+			{% translate "author.submit.notAccepting" %}
+		{% elif user.is_authenticated %}
+			{% jurl 'submission_start' as submissionUrl %}{% jurl 'dashboard_index' as dashboardUrl %}
+			{% translate "about.onlineSubmissions.newSubmission" as newLabel %}{% translate "about.onlineSubmissions.viewSubmissions" as viewLabel %}
+			{% with newSubmission='<a href="'|add:submissionUrl|add:'">'|add:newLabel|add:'</a>' viewSubmissions='<a href="'|add:dashboardUrl|add:'">'|add:viewLabel|add:'</a>' %}
+				{% translate "about.onlineSubmissions.submissionActions" newSubmission=newSubmission viewSubmissions=viewSubmissions %}
+			{% endwith %}
+		{% else %}
+			{% jurl 'login_index' as loginUrl %}{% jurl 'user_register' as registerUrl %}
+			{% translate "about.onlineSubmissions.login" as loginLabel %}{% translate "about.onlineSubmissions.register" as registerLabel %}
+			{% with login='<a href="'|add:loginUrl|add:'">'|add:loginLabel|add:'</a>' register='<a href="'|add:registerUrl|add:'">'|add:registerLabel|add:'</a>' %}
+				{% translate "about.onlineSubmissions.registrationRequired" login=login register=register %}
+			{% endwith %}
+		{% endif %}
+	</div>
+
+	{% with guidelines=currentJournal.author_guidelines|loc %}{% if guidelines %}
+	<div class="author_guidelines" id="authorGuidelines">
+		<h2>{% translate "about.authorGuidelines" %}</h2>
+		{{ guidelines|strip_unsafe_html }}
+	</div>
+	{% endif %}{% endwith %}
+
+	{% with checklist=currentJournal.submission_checklist|loc %}{% if checklist %}
+		<div class="submission_checklist">
+			<h2>{% translate "about.submissionPreparationChecklist" %}</h2>
+			{{ checklist|strip_unsafe_html }}
+		</div>
+	{% endif %}{% endwith %}
+
+	{% for section in sections %}{% with policy=section.policy|loc %}{% if policy %}
+		<div class="section_policy">
+			<h2>{{ section.title|loc }}</h2>
+			{{ policy|strip_unsafe_html }}
+		</div>
+	{% endif %}{% endwith %}{% endfor %}
+
+	{% with notice=currentJournal.copyright_notice|loc %}{% if notice %}
+		<div class="copyright_notice">
+			<h2>{% translate "about.copyrightNotice" %}</h2>
+			{{ notice|strip_unsafe_html }}
+		</div>
+	{% endif %}{% endwith %}
+
+	{% with privacy=currentJournal.privacy_statement|loc %}{% if privacy %}
+	<div class="privacy_statement" id="privacyStatement">
+		<h2>{% translate "about.privacyStatement" %}</h2>
+		{{ privacy|strip_unsafe_html }}
+	</div>
+	{% endif %}{% endwith %}
+</div><!-- .page -->
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "frontend/layout.html" %}
+{# Port of templates/frontend/pages/article.tpl #}
+{% block page_title %}{{ publication.full_title|striptags }}{% endblock %}
+{% block head_meta %}
+	<meta name="citation_title" content="{{ publication.full_title|striptags }}">
+	{% for author in authors %}<meta name="citation_author" content="{{ author.full_name }}">
+	{% endfor %}{% if publication.date_published %}<meta name="citation_date" content="{{ publication.date_published|date:'Y/m/d' }}">{% endif %}
+	<meta name="citation_journal_title" content="{{ currentJournal.localized_name }}">
+	{% if issue %}<meta name="citation_volume" content="{{ issue.volume|default_if_none:'' }}"><meta name="citation_issue" content="{{ issue.number }}">{% endif %}
+	{% for galley in primaryGalleys %}{% if galley.is_pdf %}<meta name="citation_pdf_url" content="{{ request.scheme }}://{{ request.get_host }}{% jurl 'article_download' article.best_id galley.best_id %}">{% endif %}{% endfor %}
+{% endblock %}
+{% block content %}
+<div class="page page_article">
+	{% if section %}
+		{% include "frontend/components/breadcrumbs_issue.html" with breadcrumbIssue=issue currentTitle=section.title|loc %}
+	{% else %}
+		{% include "frontend/components/breadcrumbs_issue.html" with breadcrumbIssue=issue currentTitleKey="common.publication" %}
+	{% endif %}
+
+	{% include "frontend/objects/article_details.html" %}
+</div><!-- .page -->
+{% endblock %}

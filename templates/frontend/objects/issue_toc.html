@@ -1,0 +1,70 @@
+{# Port of templates/frontend/objects/issue_toc.tpl #}
+<div class="obj_issue_toc">
+	{% if not issue.published %}
+		{% include "frontend/components/notification.html" with type="warning" messageKey="editor.issues.preview" %}
+	{% endif %}
+
+	<div class="heading">
+		{% if issue.cover_image %}
+			<div class="cover">
+				<img src="{{ issue.cover_image_url }}" alt="{{ issue.cover_image_alt_text|loc|default:issue.identification }}">
+			</div>
+		{% endif %}
+
+		{% with desc=issue.description|loc %}{% if desc %}
+			<div class="description">
+				{{ desc|strip_unsafe_html }}
+			</div>
+		{% endif %}{% endwith %}
+
+		{% if issue.doi %}
+			<div class="pub_id doi">
+				<span class="type">DOI:</span>
+				<span class="id"><a href="{{ issue.doi_url }}">{{ issue.doi_url }}</a></span>
+			</div>
+		{% endif %}
+
+		{% if issue.date_published %}
+			<div class="published">
+				<span class="label">{% translate "submissions.published" %}:</span>
+				<span class="value">{{ issue.date_published|date_short }}</span>
+			</div>
+		{% endif %}
+	</div>
+
+	{% if issue.galleys.all %}
+		<div class="galleys">
+			<{{ heading|default:"h2" }} id="issueTocGalleyLabel">
+				{% translate "issue.fullIssue" %}
+			</{{ heading|default:"h2" }}>
+			<ul class="galleys_links">
+				{% for galley in issue.galleys.all %}
+					<li>
+						{% include "frontend/objects/galley_link.html" with parentIssue=issue labelledBy="issueTocGalleyLabel" %}
+					</li>
+				{% endfor %}
+			</ul>
+		</div>
+	{% endif %}
+
+	<div class="sections">
+	{% for section in publishedSubmissions %}
+		<div class="section">
+		{% if section.articles %}
+			{% if section.title %}
+				<{{ heading|default:"h2" }}>
+					{{ section.title }}
+				</{{ heading|default:"h2" }}>
+			{% endif %}
+			<ul class="cmp_article_list articles">
+				{% for article in section.articles %}
+					<li>
+						{% include "frontend/objects/article_summary.html" with heading=articleHeading %}
+					</li>
+				{% endfor %}
+			</ul>
+		{% endif %}
+		</div>
+	{% endfor %}
+	</div><!-- .sections -->
+</div>

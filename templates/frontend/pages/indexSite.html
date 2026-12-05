@@ -1,0 +1,55 @@
+{% extends "frontend/layout.html" %}
+{# Port of templates/frontend/pages/indexSite.tpl #}
+{% block page_title %}{{ site }}{% endblock %}
+{% block content %}
+<div class="page_index_site">
+
+	{% with about=site.about|loc %}{% if about %}
+		<div class="about_site">
+			{{ about|strip_unsafe_html }}
+		</div>
+	{% endif %}{% endwith %}
+
+	<div class="journals">
+		<h2>
+			{% translate "context.contexts" %}
+		</h2>
+		{% if not journals %}
+			{% translate "site.noJournals" %}
+		{% else %}
+			<ul>
+				{% for journal in journals %}
+					{% url 'index' journal.path as url %}
+					<li>
+						<div class="body">
+							<h3>
+								<a href="{{ url }}" rel="bookmark">
+									{{ journal.localized_name }}
+								</a>
+							</h3>
+							{% with description=journal.description|loc %}{% if description %}
+								<div class="description">
+									{{ description|strip_unsafe_html }}
+								</div>
+							{% endif %}{% endwith %}
+							<ul class="links">
+								<li class="view">
+									<a href="{{ url }}">
+										{% translate "site.journalView" %}
+									</a>
+								</li>
+								<li class="current">
+									<a href="{% url 'issue_current' journal.path %}">
+										{% translate "site.journalCurrent" %}
+									</a>
+								</li>
+							</ul>
+						</div>
+					</li>
+				{% endfor %}
+			</ul>
+		{% endif %}
+	</div>
+
+</div><!-- .page -->
+{% endblock %}

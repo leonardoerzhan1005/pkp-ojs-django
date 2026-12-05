@@ -1,0 +1,29 @@
+{# Default sidebar blocks: languageToggle (+ "Make a submission" from OJS 3.x default) #}
+{% if currentJournal %}
+<div class="pkp_block block_make_submission">
+	<h2 class="pkp_screen_reader">{% translate "about.submissions" %}</h2>
+	<div class="content">
+		<a class="block_make_submission_link" href="{% jurl 'submission_start' %}">
+			{% translate "about.submissions" %}
+		</a>
+	</div>
+</div>
+{% endif %}
+{% if supportedLocales|length > 1 %}
+<div class="pkp_block block_language">
+	<h2 class="title">
+		{% translate "common.language" %}
+	</h2>
+	<div class="content">
+		<ul>
+			{% for localeKey, localeName in supportedLocales.items %}
+				<li class="locale_{{ localeKey }}{% if localeKey == currentLocale %} current{% endif %}" lang="{{ localeKey }}">
+					<a href="?setLocale={{ localeKey }}">
+						{{ localeName }}
+					</a>
+				</li>
+			{% endfor %}
+		</ul>
+	</div>
+</div><!-- .block_language -->
+{% endif %}

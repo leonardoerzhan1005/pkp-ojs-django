@@ -1,0 +1,11 @@
+{% extends "frontend/layout.html" %}
+{% block page_title %}{% translate "about.aboutContext" %}{% endblock %}
+{% block content %}
+<div class="page page_about">
+	{% include "frontend/components/breadcrumbs.html" with currentTitleKey="about.aboutContext" %}
+	<h1>
+		{% translate "about.aboutContext" %}
+	</h1>
+	{{ currentJournal.about|loc|strip_unsafe_html }}
+</div><!-- .page -->
+{% endblock %}

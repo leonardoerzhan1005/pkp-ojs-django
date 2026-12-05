@@ -1,0 +1,26 @@
+{% if announcements %}
+	<section class="cmp_announcements highlight_first">
+		<a id="homepageAnnouncements"></a>
+		<h2>
+			{% translate "announcement.announcements" %}
+		</h2>
+		{% for announcement in announcements %}
+			{% if forloop.first %}
+				{% include "frontend/objects/announcement_summary.html" with heading="h3" %}
+				<div class="more">
+			{% else %}
+				<article class="obj_announcement_summary">
+					<h4>
+						<a href="{% jurl 'announcement_view' announcement.id %}">
+							{{ announcement.title|loc }}
+						</a>
+					</h4>
+					<div class="date">
+						{{ announcement.date_posted|date_short }}
+					</div>
+				</article>
+			{% endif %}
+		{% endfor %}
+		</div><!-- .more -->
+	</section>
+{% endif %}

@@ -1,0 +1,12 @@
+{% extends "frontend/layout.html" %}
+{% block page_title %}{% if pageTitleKey %}{% translate pageTitleKey %}{% else %}{{ pageTitle }}{% endif %}{% endblock %}
+{% block content %}
+<div class="page page_message">
+	{% if pageTitleKey %}{% include "frontend/components/breadcrumbs.html" with currentTitleKey=pageTitleKey %}{% else %}{% include "frontend/components/breadcrumbs.html" with currentTitle=pageTitle %}{% endif %}
+	<h1>{% if pageTitleKey %}{% translate pageTitleKey %}{% else %}{{ pageTitle }}{% endif %}</h1>
+	<div class="description">
+		{% if messageKey %}{% translate messageKey %}{% else %}{{ message }}{% endif %}
+	</div>
+	{% if backLink %}<p><a href="{{ backLink }}">{% translate backLinkLabel|default:"common.continue" %}</a></p>{% endif %}
+</div><!-- .page -->
+{% endblock %}

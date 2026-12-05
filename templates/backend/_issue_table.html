@@ -1,0 +1,42 @@
+{# Port of controllers/grid/grid.tpl + gridRow.tpl for Future/BackIssueGridHandler (IssueGridRow actions) #}
+<div id="component-grid-issues-{{ gridId }}issuegrid" class="pkp_controllers_grid">
+	<div class="header">
+		<h4>{{ gridTitle }}</h4>
+		{% if showAdd %}<ul class="actions"><li><a href="{% jurl 'manageIssues_new' %}" class="pkp_controllers_linkAction pkp_linkaction_addIssue pkp_linkaction_icon_add_category">{% translate "grid.action.addIssue" %}</a></li></ul>{% endif %}
+	</div>
+	<table>
+		<colgroup><col class="grid-column column-identification">{% if showPublished %}<col class="grid-column column-published">{% endif %}<col class="grid-column column-numArticles"></colgroup>
+		<thead><tr>
+			<th scope="col" style="text-align: left;">{% translate "issue.issue" %}</th>
+			{% if showPublished %}<th scope="col" style="text-align: left;">{% translate "editor.issues.published" %}</th>{% endif %}
+			<th scope="col" style="text-align: left;">{% translate "editor.issues.numArticles" %}</th>
+		</tr></thead>
+		{% if issues %}<tbody>
+		{% for i in issues %}
+			<tr id="component-grid-issues-{{ gridId }}issuegrid-row-{{ i.id }}" class="gridRow has_extras">
+				<td class="first_column">
+					<a href="#" class="show_extras"><span class="pkp_screen_reader">{% translate "grid.settings" %}</span></a>
+					<span class="gridCellContainer"><a href="{% jurl 'manageIssues_edit' i.id %}" class="pkp_controllers_linkAction pkp_linkaction_editIssue pkp_linkaction_icon_">{{ i.identification }}</a></span>
+					{% if i.is_current %}<span class="be-badge">{% translate "journal.currentIssue" %}</span>{% endif %}
+				</td>
+				{% if showPublished %}<td>{{ i.date_published|date:"Y-m-d"|default:"" }}</td>{% endif %}
+				<td>{{ i.num_articles }}</td>
+			</tr>
+			<tr id="component-grid-issues-{{ gridId }}issuegrid-row-{{ i.id }}-control-row" class="row_controls">
+				<td colspan="{% if showPublished %}3{% else %}2{% endif %}">
+					<a href="{% jurl 'manageIssues_edit' i.id %}" class="pkp_controllers_linkAction pkp_linkaction_edit pkp_linkaction_icon_edit">{% translate "grid.action.edit" %}</a>
+					<a href="{% jurl 'issue_view' i.best_id %}" target="_blank" class="pkp_controllers_linkAction pkp_linkaction_icon_">{% if i.published %}{% translate "grid.action.viewIssue" %}{% else %}{% translate "grid.action.previewIssue" %}{% endif %}</a>
+					{% if i.published %}
+						<form method="post" action="{% jurl 'manageIssues_action' i.id 'unpublish' %}" class="be-inline-action">{% csrf_token %}<button type="submit" class="pkp_controllers_linkAction pkp_linkaction_unpublish" onclick="return confirm('{% translate "editor.issues.confirmUnpublish" %}')">{% translate "editor.issues.unpublishIssue" %}</button></form>
+						{% if not i.is_current %}<form method="post" action="{% jurl 'manageIssues_action' i.id 'current' %}" class="be-inline-action">{% csrf_token %}<button type="submit" class="pkp_controllers_linkAction pkp_linkaction_setCurrentIssue" onclick="return confirm('{% translate "editor.issues.confirmSetCurrentIssue" %}')">{% translate "editor.issues.currentIssue" %}</button></form>{% endif %}
+					{% else %}
+						<form method="post" action="{% jurl 'manageIssues_action' i.id 'publish' %}" class="be-inline-action">{% csrf_token %}<button type="submit" class="pkp_controllers_linkAction pkp_linkaction_publish">{% translate "editor.issues.publishIssue" %}</button></form>
+					{% endif %}
+					<form method="post" action="{% jurl 'manageIssues_action' i.id 'delete' %}" class="be-inline-action">{% csrf_token %}<button type="submit" class="pkp_controllers_linkAction pkp_linkaction_delete pkp_linkaction_icon_delete" onclick="return confirm('{% translate "common.confirmDelete" %}')">{% translate "grid.action.delete" %}</button></form>
+				</td>
+			</tr>
+		{% endfor %}
+		</tbody>{% else %}<tbody></tbody>{% endif %}
+		<tbody class="empty"{% if issues %} style="display: none;"{% endif %}><tr><td colspan="{% if showPublished %}3{% else %}2{% endif %}">{% translate "grid.noItems" %}</td></tr></tbody>
+	</table>
+</div>

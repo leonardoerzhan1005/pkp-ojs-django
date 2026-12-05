@@ -1,0 +1,23 @@
+<article class="obj_announcement_summary">
+	<div class="obj_announcement_summary_details">
+		<{{ heading|default:"h2" }}>
+			<a href="{% jurl 'announcement_view' announcement.id %}">
+				{{ announcement.title|loc }}
+			</a>
+		</{{ heading|default:"h2" }}>
+		<div class="date">
+			{{ announcement.date_posted|date_short }}
+		</div>
+		<div class="summary">
+			{{ announcement.description_short|loc|strip_unsafe_html }}
+			<a href="{% jurl 'announcement_view' announcement.id %}" class="read_more">
+				<span aria-hidden="true" role="presentation">
+					{% translate "common.readMore" %}
+				</span>
+				<span class="pkp_screen_reader">
+					{% translate "common.readMoreWithTitle" title=announcement.title|loc %}
+				</span>
+			</a>
+		</div>
+	</div>
+</article><!-- .obj_announcement_summary -->

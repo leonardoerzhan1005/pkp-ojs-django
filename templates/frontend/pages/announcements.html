@@ -1,0 +1,15 @@
+{% extends "frontend/layout.html" %}
+{% block page_title %}{% translate "announcement.announcements" %}{% endblock %}
+{% block content %}
+<div class="page page_announcements">
+	{% include "frontend/components/breadcrumbs.html" with currentTitleKey="announcement.announcements" %}
+	<h1>{% translate "announcement.announcements" %}</h1>
+	<ul class="cmp_announcements">
+		{% for announcement in announcements %}
+			<li>{% include "frontend/objects/announcement_summary.html" %}</li>
+		{% empty %}
+			<li>{% translate "announcement.noneExist" %}</li>
+		{% endfor %}
+	</ul>
+</div><!-- .page -->
+{% endblock %}

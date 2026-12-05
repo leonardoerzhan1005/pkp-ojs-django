@@ -1,0 +1,132 @@
+{# Port of frontend/components/header.tpl + footer.tpl (default theme) #}
+<!DOCTYPE html>
+<html lang="{{ currentLocale }}" xml:lang="{{ currentLocale }}">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>
+		{% block page_title %}{{ pageTitleTranslated|striptags }}{% endblock %}
+		{% if requestedPage != "index" and currentJournal %}| {{ currentJournal.localized_name }}{% endif %}
+	</title>
+	<meta name="generator" content="Open Journal Systems (Django port)">
+	{% block head_meta %}{% endblock %}
+	{% load static %}
+	<link rel="stylesheet" href="{% static 'ojs/css/stylesheet.css' %}" type="text/css">
+	<link rel="stylesheet" href="{% static 'ojs/css/font.css' %}" type="text/css">
+	<link rel="stylesheet" href="{% static 'ojs/lib/pkp/styles/fontawesome/fontawesome.css' %}" type="text/css">
+	<link rel="stylesheet" href="{% static 'ojs/js/swiper-bundle.min.css' %}" type="text/css">
+	{% if currentJournal and currentJournal.homepage_image and currentJournal.use_homepage_image_as_header %}<style>.pkp_structure_head { background: center / cover no-repeat url("{{ currentJournal.homepage_image.url }}");}</style>{% endif %}
+	{% block extra_head %}{% endblock %}
+</head>
+<body class="pkp_page_{{ requestedPage|default:'index' }} pkp_op_{{ requestedOp|default:'index' }}{% if currentJournal.page_header_logo %} has_site_logo{% endif %}" dir="ltr">
+
+	<div class="pkp_structure_page">
+
+		<header class="pkp_structure_head" id="headerNavigationContainer" role="banner">
+			{% include "frontend/components/skipLinks.html" %}
+
+			<div class="pkp_head_wrapper">
+
+				<div class="pkp_site_name_wrapper">
+					<button class="pkp_site_nav_toggle">
+						<span>Open Menu</span>
+					</button>
+					{% if requestedPage == "index" %}
+						<h1 class="pkp_screen_reader">
+							{% if currentJournal %}{{ currentJournal.localized_name }}{% else %}{{ site }}{% endif %}
+						</h1>
+					{% endif %}
+					<div class="pkp_site_name">
+					{% if currentJournal %}{% jurl "index" as homeUrl %}{% else %}{% url "index_site" as homeUrl %}{% endif %}
+					{% if currentJournal.page_header_logo %}
+						<a href="{{ homeUrl }}" class="is_img">
+							<img src="{{ currentJournal.page_header_logo.url }}" alt="{{ currentJournal.localized_name }}" />
+						</a>
+					{% elif currentJournal %}
+						<a href="{{ homeUrl }}" class="is_text">{{ currentJournal.localized_name }}</a>
+					{% elif site.title %}
+						<a href="{{ homeUrl }}" class="is_text">{{ site }}</a>
+					{% else %}
+						<a href="{{ homeUrl }}" class="is_img">
+							<img src="{% static 'ojs/templates/images/structure/logo.png' %}" alt="Open Journal Systems" title="Open Journal Systems" width="180" height="90" />
+						</a>
+					{% endif %}
+					</div>
+				</div>
+
+				<nav class="pkp_site_nav_menu" aria-label="{% translate 'common.navigation.site' %}">
+					<a id="siteNav"></a>
+					<div class="pkp_navigation_primary_row">
+						<div class="pkp_navigation_primary_wrapper">
+							{% include "frontend/components/primaryNavMenu.html" %}
+
+							{% if currentJournal and requestedPage != "search" %}
+								<div class="pkp_navigation_search_wrapper">
+									<a href="{% jurl 'search_index' %}" class="pkp_search pkp_search_desktop">
+										<span class="fa fa-search" aria-hidden="true"></span>
+										{% translate "common.search" %}
+									</a>
+								</div>
+							{% endif %}
+						</div>
+					</div>
+					<div class="pkp_navigation_user_wrapper" id="navigationUserWrapper">
+						{% include "frontend/components/userNavMenu.html" %}
+					</div>
+				</nav>
+			</div><!-- .pkp_head_wrapper -->
+		</header><!-- .pkp_structure_head -->
+
+		<div class="pkp_structure_content{% block has_sidebar %} has_sidebar{% endblock %}">
+			<div class="pkp_structure_main" role="main">
+				<a id="pkp_content_main"></a>
+				{% if messages %}
+					{% for message in messages %}
+						<div class="cmp_notification {% if message.tags == 'error' %}error{% elif message.tags == 'warning' %}warning{% else %}success{% endif %}">{{ message }}</div>
+					{% endfor %}
+				{% endif %}
+
+				{% block content %}{% endblock %}
+
+			</div><!-- pkp_structure_main -->
+
+			{% block sidebar %}
+			<div class="pkp_structure_sidebar left" role="complementary">
+				{% include "frontend/components/sidebar.html" %}
+			</div><!-- pkp_sidebar.left -->
+			{% endblock %}
+		</div><!-- pkp_structure_content -->
+
+		<div class="pkp_structure_footer_wrapper" role="contentinfo">
+			<a id="pkp_content_footer"></a>
+
+			<div class="pkp_structure_footer">
+
+				{% if currentJournal %}{% with footer=currentJournal.page_footer|loc %}{% if footer %}
+					<div class="pkp_footer_content">
+						{{ footer|strip_unsafe_html }}
+					</div>
+				{% endif %}{% endwith %}{% else %}{% with footer=site.page_footer|loc %}{% if footer %}
+					<div class="pkp_footer_content">{{ footer|strip_unsafe_html }}</div>
+				{% endif %}{% endwith %}{% endif %}
+
+				<div class="pkp_brand_footer">
+					<a href="{% if currentJournal %}{% jurl 'about_aboutThisPublishingSystem' %}{% else %}{% url 'about_aboutThisPublishingSystem' %}{% endif %}">
+						<img alt="{% translate 'about.aboutThisPublishingSystem' %}" src="{% static 'ojs/'|add:brandImage %}">
+					</a>
+				</div>
+			</div>
+		</div><!-- pkp_structure_footer_wrapper -->
+
+	</div><!-- pkp_structure_page -->
+
+	<script src="{% static 'ojs/js/jquery.min.js' %}"></script>
+	<script src="{% static 'ojs/js/popper.js' %}"></script>
+	<script src="{% static 'ojs/js/util.js' %}"></script>
+	<script src="{% static 'ojs/js/dropdown.js' %}"></script>
+	<script src="{% static 'ojs/js/swiper-bundle.min.js' %}"></script>
+	<script>var pkpDefaultThemeI18N = {"nextSlide": "{% translate 'plugins.themes.default.nextSlide' %}", "prevSlide": "{% translate 'plugins.themes.default.prevSlide' %}"};</script>
+	<script src="{% static 'ojs/js/main.js' %}"></script>
+	{% block extra_js %}{% endblock %}
+</body>
+</html>

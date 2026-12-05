@@ -1,0 +1,67 @@
+{% extends "backend/base.html" %}
+{% block page_title %}{% translate "submission.review" %}: {{ publication.localized_title }}{% endblock %}
+{% block crumbs %}<li class="current"><span>{% translate "submission.review" %} #{{ submission.id }}</span></li>{% endblock %}
+{% block backend %}
+<h1>{% translate "submission.review" %}: {{ publication.localized_title }}</h1>
+<ol class="be_steps">
+	{% for n, label in steps %}<li class="{% if n == step %}active{% elif n < step %}done{% endif %}">{% if n <= ra.step and ra.date_confirmed and not ra.date_completed %}<a href="?step={{ n }}">{{ n }}. {% translate label %}</a>{% else %}{{ n }}. {% translate label %}{% endif %}</li>{% endfor %}
+</ol>
+
+{% if step == 1 %}
+	<div class="be_panel"><h3>{% translate "reviewer.submission.reviewRequest" %}</h3><div class="be_body">
+		{% if ra.request_message %}<div class="be_note">{{ ra.request_message|linebreaksbr }}</div>{% endif %}
+		<dl class="be_meta">
+			<dt>{% translate "common.title" %}</dt><dd>{{ publication.full_title }}</dd>
+			<dt>{% translate "common.abstract" %}</dt><dd>{{ publication.abstract|loc|strip_unsafe_html }}</dd>
+			{% if authors %}<dt>{% translate "article.authors" %}</dt><dd>{% for a in authors %}{{ a.full_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+			<dt>{% translate "editor.submissionReview.reviewType" %}</dt><dd>{{ reviewMethodLabel }}</dd>
+			<dt>{% translate "reviewer.submission.responseDueDate" %}</dt><dd>{{ ra.date_response_due|date:"Y-m-d" }}</dd>
+			<dt>{% translate "reviewer.submission.reviewDueDate" %}</dt><dd>{{ ra.date_due|date:"Y-m-d" }}</dd>
+		</dl>
+		{% if ra.declined %}
+			<div class="cmp_notification warning">{% translate "submission.review.status.declined" %}</div>
+		{% elif not ra.date_confirmed %}
+		<form method="post" class="be_form">{% csrf_token %}
+			{% with ci=currentJournal.competing_interests|loc %}{% if ci %}<label>{% translate "reviewer.submission.competingInterests" %}</label><div class="be_muted">{{ ci|strip_unsafe_html }}</div>{% endif %}{% endwith %}
+			<textarea name="competingInterests" rows="2" placeholder="{% translate 'reviewer.submission.noCompetingInterests' %}"></textarea>
+			<p><button type="submit" name="action" value="accept" class="primary">{% translate "reviewer.submission.acceptReview" %}</button>
+			<button type="submit" name="action" value="decline" class="danger" formnovalidate>{% translate "reviewer.submission.declineReview" %}</button></p>
+		</form>
+		{% else %}<a class="be_btn primary" href="?step=2">{% translate "common.continue" %}</a>{% endif %}
+	</div></div>
+
+{% elif step == 2 %}
+	<div class="be_panel"><h3>{% translate "reviewer.submission.reviewerGuidelines" %}</h3><div class="be_body">
+		{{ currentJournal.review_guidelines|loc|strip_unsafe_html|default:"—" }}
+		<form method="post">{% csrf_token %}<button type="submit" name="action" value="guidelines" class="be_btn primary">{% translate "common.continue" %}</button></form>
+	</div></div>
+
+{% elif step == 3 %}
+	<div class="be_panel"><h3>{% translate "reviewer.submission.reviewFiles" %}</h3><div class="be_body">
+		<ul>{% for f in reviewFiles %}<li><a href="{% jurl 'file_download' f.id %}">{{ f }}</a></li>{% empty %}<li>—</li>{% endfor %}</ul>
+	</div></div>
+	<form method="post" enctype="multipart/form-data" class="be_form be_panel">{% csrf_token %}
+		<h3>{% translate "submission.review" %}</h3><div class="be_body">
+		<label>{% translate "submission.comments.canShareWithAuthor" %}</label>
+		<textarea name="comments" rows="10"></textarea>
+		<label>{% translate "submission.comments.cannotShareWithAuthor" %}</label>
+		<textarea name="commentsPrivate" rows="4"></textarea>
+		<label>{% translate "reviewer.submission.uploadedFiles" %}</label>
+		<input type="file" name="files" multiple>
+		<label>{% translate "reviewer.article.recommendation" %} *</label>
+		<select name="recommendation" required><option value=""></option>{% for k, l in recommendations %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select>
+		<p><button type="submit" name="action" value="submit" class="primary" onclick="return confirm('{% translate "reviewer.confirmSubmit" %}')">{% translate "reviewer.submission.submitReview" %}</button></p>
+	</div></form>
+
+{% else %}
+	<div class="be_panel"><h3>{% translate "reviewer.complete" %}</h3><div class="be_body">
+		<p>{% translate "reviewer.complete.whatNext" %}</p>
+		<dl class="be_meta">
+			<dt>{% translate "reviewer.article.recommendation" %}</dt><dd>{{ ra.recommendation_label }}</dd>
+			<dt>{% translate "common.dateCompleted" %}</dt><dd>{{ ra.date_completed|date:"Y-m-d H:i" }}</dd>
+		</dl>
+		{% for c in comments %}<div class="be_note"><span class="be_muted">{% if c.viewable %}{% translate "submission.comments.canShareWithAuthor" %}{% else %}{% translate "submission.comments.cannotShareWithAuthor" %}{% endif %}</span>{{ c.comments|linebreaksbr }}</div>{% endfor %}
+		{% for f in attachments %}<div><a href="{% jurl 'file_download' f.id %}">📎 {{ f }}</a></div>{% endfor %}
+	</div></div>
+{% endif %}
+{% endblock %}
